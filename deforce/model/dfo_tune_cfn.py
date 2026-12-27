@@ -9,7 +9,8 @@ import numpy as np
 import pandas as pd
 from pathlib import Path
 from sklearn.model_selection import KFold
-from mealpy import Problem, get_optimizer_by_name, Optimizer
+from mealpy import Problem
+from deforce.model._mealpy import make_optimizer
 from permetrics import ClassificationMetric, RegressionMetric
 from deforce.toolkit.metrics import get_all_classification_metrics, get_all_regression_metrics
 from deforce.toolkit import validators
@@ -73,24 +74,10 @@ class DfoTuneCfn:
         self.cv = cv
         self.verbose = "console" if verbose else "None"
         self.optimizer_paras = optimizer_paras
-        self.optimizer = self._set_optimizer(optimizer, optimizer_paras)
+        self.optimizer = make_optimizer(optimizer, optimizer_paras, default_epochs=500)
         self.best_params = None
         self.best_estimator = None
         self.loss_train = None
-
-    def _set_optimizer(self, optimizer=None, optimizer_paras=None):
-        if type(optimizer) is str:
-            opt_class = get_optimizer_by_name(optimizer)
-            if type(optimizer_paras) is dict:
-                return opt_class(**optimizer_paras)
-            else:
-                return opt_class(epoch=500, pop_size=50)
-        elif isinstance(optimizer, Optimizer):
-            if type(optimizer_paras) is dict:
-                return optimizer.set_parameters(optimizer_paras)
-            return optimizer
-        else:
-            raise TypeError(f"optimizer needs to set as a string and supported by Mealpy library.")
 
     def fit(self, X, y):
         self.problem = HyperparameterProblem(self.bounds, self.minmax, X, y, self.network_class, self.metric_class,

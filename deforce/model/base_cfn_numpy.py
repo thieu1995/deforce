@@ -10,7 +10,8 @@ import numpy as np
 import pandas as pd
 from permetrics import RegressionMetric, ClassificationMetric
 from sklearn.base import BaseEstimator
-from mealpy import get_optimizer_by_name, Optimizer, get_all_optimizers, FloatVar
+from mealpy import FloatVar
+from deforce.model._mealpy import make_optimizer, OPTIMIZERS
 from deforce.toolkit import activators, validators
 from deforce.toolkit.metrics import get_all_regression_metrics, get_all_classification_metrics
 
@@ -159,7 +160,7 @@ class BaseDfoCfn(BaseEstimator):
     seed : int, default=None
         Seed value to reproduce the results.
     """
-    SUPPORTED_OPTIMIZERS = list(get_all_optimizers().keys())
+    SUPPORTED_OPTIMIZERS = list(OPTIMIZERS)
     SUPPORTED_CLS_OBJECTIVES = get_all_classification_metrics()
     SUPPORTED_REG_OBJECTIVES = get_all_regression_metrics()
     SUPPORTED_CLS_METRICS = get_all_classification_metrics()
@@ -179,26 +180,12 @@ class BaseDfoCfn(BaseEstimator):
         self.act2_name = validators.check_str("act2_name", act2_name, BaseDfoCfn.SUPPORTED_ACTIVATIONS)
         self.obj_name = obj_name
         self.optimizer_paras = {} if optimizer_paras is None else optimizer_paras
-        self.optimizer = self._set_optimizer(optimizer, optimizer_paras)
+        self.optimizer = make_optimizer(optimizer, optimizer_paras)
         self.verbose = verbose
         self.weights = {}
         self.network, self.obj_scaler, self.loss_train = None, None, None
         self.n_labels, self.obj_scaler = None, None
         self.obj_weights = None
-
-    def _set_optimizer(self, optimizer=None, optimizer_paras=None):
-        if type(optimizer) is str:
-            opt_class = get_optimizer_by_name(optimizer)
-            if type(optimizer_paras) is dict:
-                return opt_class(**optimizer_paras)
-            else:
-                return opt_class(epoch=100, pop_size=50)
-        elif isinstance(optimizer, Optimizer):
-            if type(optimizer_paras) is dict:
-                return optimizer.set_parameters(optimizer_paras)
-            return optimizer
-        else:
-            raise TypeError(f"optimizer needs to set as a string and supported by Mealpy library.")
 
     def _get_history_loss(self, optimizer=None):
         list_global_best = optimizer.history.list_global_best
