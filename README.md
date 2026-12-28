@@ -121,6 +121,40 @@ print(search.scores(X_test, y_test, ["AS", "BAS", "CEL"]))
 - [Choose a validation strategy and reproduce a search](https://deforce.readthedocs.io/en/latest/pages/tuning.html)
 - [Browse all examples](https://github.com/thieu1995/deforce/tree/main/examples) · [API reference](https://deforce.readthedocs.io/en/latest/pages/deforce.html)
 
-If you use deforce in a publication, please cite the [deforce paper](https://doi.org/10.1016/j.simpa.2024.100675)
+
+## 📚 Citation
+
+Please cite the [deforce paper](https://doi.org/10.1016/j.simpa.2024.100675)
 and the [software archive](https://doi.org/10.5281/zenodo.10935437).
-[Support and citation details](https://deforce.readthedocs.io/en/latest/pages/support.html)
+For an applied example, see the [study of dynamic Poisson’s ratio](https://pubmed.ncbi.nlm.nih.gov/37422566/).
+
+```bibtex
+@article{van2024deforce,
+  title={deforce: Derivative-free algorithms for optimizing Cascade Forward Neural Networks},
+  author={Van Thieu, Nguyen and Nguyen, Hoang and Garg, Harish and Sirbiladze, Gia},
+  journal={Software Impacts},
+  volume={21},
+  pages={100675},
+  year={2024},
+  publisher={Elsevier},
+  doi={10.1016/j.simpa.2024.100675},
+  url={https://doi.org/10.1016/j.simpa.2024.100675}
+}
+
+@software{thieu_deforce_2024,
+  author = {Van Thieu, Nguyen},
+  title = {{deforce: Derivative-Free Algorithms for Optimizing Cascade Forward Neural Networks}},
+  url = {https://github.com/thieu1995/deforce},
+  doi = {10.5281/zenodo.10935437},
+  year = {2024}
+}
+
+@article{van2023mealpy,
+  title={MEALPY: An open-source library for latest meta-heuristic algorithms in Python},
+  author={Van Thieu, Nguyen and Mirjalili, Seyedali},
+  journal={Journal of Systems Architecture},
+  year={2023},
+  publisher={Elsevier},
+  doi={10.1016/j.sysarc.2023.102871}
+}
+```
