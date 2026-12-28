@@ -193,7 +193,7 @@ class BaseCfnTorch(EstimatorMethods):
                     if not torch.isfinite(loss):
                         raise ValueError("Non-finite training loss. Check input scaling and learning rate.")
                     loss.backward()
-                    return loss
+                    return loss.detach()
 
                 total += optimizer.step(closure).item() * len(batch)
             history.append(total / len(X))

@@ -69,3 +69,12 @@ def test_shallow_lbfgs():
 def test_bad_parameters(kwargs):
     with pytest.raises(ValueError):
         CfnRegressor(**kwargs).fit([[1], [2]], [1, 2])
+
+
+@pytest.mark.parametrize("optimizer", CfnRegressor.SUPPORTED_OPTIMIZERS)
+def test_supported_optimizers(optimizer):
+    X = np.eye(4)
+    model = CfnRegressor(optimizer=optimizer, hidden_size=3, seed=10, max_epochs=1)
+    model.fit(X, X[:, 0])
+    assert np.isfinite(model.loss_train).all()
+    assert np.isfinite(model.predict(X)).all()

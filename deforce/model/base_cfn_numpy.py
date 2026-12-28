@@ -72,9 +72,9 @@ class CfnNumpy:
         params = iter(weights.values())
         x = np.asarray(inputs)
         for activation in self.activations:
-            hidden = activation(x @ next(params) + next(params))
+            hidden = activation(np.dot(x, next(params)) + next(params))
             x = np.concatenate((x, hidden), axis=1)
-        return self.act2_func(x @ next(params) + next(params))
+        return self.act2_func(np.dot(x, next(params)) + next(params))
 
     def fit(self, X, y):
         return self
