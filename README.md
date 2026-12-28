@@ -1,9 +1,20 @@
 # deforce
 
-[![PyPI](https://img.shields.io/pypi/v/deforce?logo=pypi&logoColor=white)](https://pypi.org/project/deforce/)
-[![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![GitHub release](https://img.shields.io/github/v/release/thieu1995/deforce?logo=github&color=yellow)](https://github.com/thieu1995/deforce/releases)
+[![GitHub release date](https://img.shields.io/github/release-date/thieu1995/deforce.svg)](https://github.com/thieu1995/deforce/releases/latest)
+[![PyPI version](https://img.shields.io/pypi/v/deforce.svg?logo=pypi&logoColor=white)](https://pypi.org/project/deforce/)
+[![Wheel](https://img.shields.io/pypi/wheel/deforce.svg)](https://pypi.org/project/deforce/#files)
+[![PyPI status](https://img.shields.io/pypi/status/deforce.svg)](https://pypi.org/project/deforce/)
+
+[![Python versions](https://img.shields.io/pypi/pyversions/deforce?logo=python&logoColor=white)](https://pypi.org/project/deforce/#metadata)
+[![Monthly PyPI downloads](https://img.shields.io/pypi/dm/deforce.svg)](https://pypistats.org/packages/deforce)
+[![Total downloads](https://static.pepy.tech/badge/deforce)](https://pepy.tech/projects/deforce)
 [![CI](https://github.com/thieu1995/deforce/actions/workflows/publish-package.yaml/badge.svg)](https://github.com/thieu1995/deforce/actions/workflows/publish-package.yaml)
 [![Documentation](https://readthedocs.org/projects/deforce/badge/?version=latest)](https://deforce.readthedocs.io/en/latest/)
+
+[![Chat on Telegram](https://img.shields.io/badge/Chat-on%20Telegram-blue?logo=telegram)](https://t.me/+fRVCJGuGJg1mNDg1)
+[![GitHub contributors](https://img.shields.io/github/contributors/thieu1995/deforce.svg)](https://github.com/thieu1995/deforce/graphs/contributors)
+[![PRs welcome](https://img.shields.io/badge/PR-Welcome-%23FF8300.svg)](https://git-scm.com/book/en/v2/GitHub-Contributing-to-a-Project)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.10935437.svg)](https://doi.org/10.5281/zenodo.10935437)
 [![GPLv3](https://img.shields.io/badge/license-GPLv3-blue)](https://github.com/thieu1995/deforce/blob/main/LICENSE)
 
@@ -21,18 +32,13 @@ The output layer also sees every one of these features.
 
 ## 📦 Installation
 
-Install [deforce 1.1.0](https://pypi.org/project/deforce/) with `python -m pip install deforce==1.1.0`.
-For an editable checkout of the same version, run
-
 ```sh
-git clone --branch v1.1.0 https://github.com/thieu1995/deforce.git
-cd deforce
-python -m pip install -e ".[dev]"
+python -m pip install deforce
 ```
 
-Requires Python 3.8 or newer, [MEALPY](https://pypi.org/project/mealpy/) 3.1.0 or newer,
-[PerMetrics](https://pypi.org/project/permetrics/) 2.2.0 or newer, torch, NumPy, SciPy, pandas and scikit-learn.
-Use a Python version with PyTorch wheels for your platform.
+Use Python 3.8 or newer with a compatible PyTorch build. Pip installs
+[MEALPY](https://pypi.org/project/mealpy/) 3.1.0+, [PerMetrics](https://pypi.org/project/permetrics/) 2.2.0+
+and the other required libraries.
 
 ## 🧠 Build a deep cascade
 
@@ -57,7 +63,10 @@ model = CfnClassifier(
     seed=42,
 )
 model.fit(X_train, y_train)
-print(model.classes_, model.predict_proba(X_train[:1]))
+
+new_flowers = [[5.1, 3.4, 1.5, 0.2], [6.8, 3.0, 5.5, 2.1]]
+print(model.predict(new_flowers))
+print(model.classes_, model.predict_proba(new_flowers))
 ```
 
 With four input features the three hidden layers read 4, 36 and 52 features.
@@ -106,57 +115,12 @@ print(search.scores(X_test, y_test, ["AS", "BAS", "CEL"]))
   Use `model.score(X, y, method="RMSE")` for error in target units. In scikit-learn
   searches use `scoring="neg_mean_squared_error"` to minimize MSE.
 
-## 🧪 Examples and development
+## 📚 More examples
 
-Explore the [standalone examples](https://github.com/thieu1995/deforce/tree/main/examples),
-[documentation](https://deforce.readthedocs.io/en/latest/), [change log](https://github.com/thieu1995/deforce/blob/main/ChangeLog.md)
-and [issue tracker](https://github.com/thieu1995/deforce/issues).
-From an editable checkout, run
+- [Train a regression model with MEALPY](https://github.com/thieu1995/deforce/blob/main/examples/exam_dfo_cfn_regression.py)
+- [Choose a validation strategy and reproduce a search](https://deforce.readthedocs.io/en/latest/pages/tuning.html)
+- [Browse all examples](https://github.com/thieu1995/deforce/tree/main/examples) · [API reference](https://deforce.readthedocs.io/en/latest/pages/deforce.html)
 
-```sh
-python examples/exam_dfo_cfn_regression.py
-python examples/tuner/exam_dfo_tune_cfn_multi_class_classification.py
-python -m pytest
-ruff check deforce tests examples
-ruff format --check deforce tests examples
-python -m pip install -r docs/requirements.txt
-sphinx-build -W -b html docs/source docs/build/html
-python docs/check_links.py
-```
-
-## 📚 Citation
-
-Please cite the [deforce paper](https://doi.org/10.1016/j.simpa.2024.100675)
+If you use deforce in a publication, please cite the [deforce paper](https://doi.org/10.1016/j.simpa.2024.100675)
 and the [software archive](https://doi.org/10.5281/zenodo.10935437).
-For an applied example, see the [study of dynamic Poisson’s ratio](https://pubmed.ncbi.nlm.nih.gov/37422566/).
-
-```bibtex
-@article{van2024deforce,
-  title={deforce: Derivative-free algorithms for optimizing Cascade Forward Neural Networks},
-  author={Van Thieu, Nguyen and Nguyen, Hoang and Garg, Harish and Sirbiladze, Gia},
-  journal={Software Impacts},
-  volume={21},
-  pages={100675},
-  year={2024},
-  publisher={Elsevier},
-  doi={10.1016/j.simpa.2024.100675},
-  url={https://doi.org/10.1016/j.simpa.2024.100675}
-}
-
-@software{thieu_deforce_2024,
-  author = {Van Thieu, Nguyen},
-  title = {{deforce: Derivative-Free Algorithms for Optimizing Cascade Forward Neural Networks}},
-  url = {https://github.com/thieu1995/deforce},
-  doi = {10.5281/zenodo.10935437},
-  year = {2024}
-}
-
-@article{van2023mealpy,
-  title={MEALPY: An open-source library for latest meta-heuristic algorithms in Python},
-  author={Van Thieu, Nguyen and Mirjalili, Seyedali},
-  journal={Journal of Systems Architecture},
-  year={2023},
-  publisher={Elsevier},
-  doi={10.1016/j.sysarc.2023.102871}
-}
-```
+[Support and citation details](https://deforce.readthedocs.io/en/latest/pages/support.html)
