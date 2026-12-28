@@ -113,3 +113,7 @@ venv.bak/
 
 # mypy
 .mypy_cache/
+
+# Local example output and lint cache
+history/
+.ruff_cache/
