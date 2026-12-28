@@ -1,42 +1,31 @@
-#!/usr/bin/env python
-# Created by "Thieu" at 21:35, 02/11/2023 ----------%                                                                               
-#       Email: nguyenthieu2102@gmail.com            %                                                    
-#       Github: https://github.com/thieu1995        %                         
-# --------------------------------------------------%
+"""Train a cascade for multi class classification with DfoCfnClassifier."""
 
-from deforce import Data, DfoCfnClassifier
 from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+from deforce import DfoCfnClassifier
 
 
-## Load data object
-# total classes = 3, total samples = 150, total features = 4
-X, y = load_iris(return_X_y=True)
-data = Data(X, y)
+def main():
+    X, y = load_iris(return_X_y=True)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+    scaler = StandardScaler().fit(X_train)
+    X_train, X_test = scaler.transform(X_train), scaler.transform(X_test)
+    model = DfoCfnClassifier(
+        hidden_size=(12, 6),
+        act1_name=("tanh", "relu"),
+        seed=42,
+        verbose=False,
+        obj_name="CEL",
+        optimizer="OriginalWOA",
+        optimizer_paras={"epoch": 10, "pop_size": 15},
+    )
+    model.fit(X_train, y_train)
+    print("Classes", model.classes_)
+    print("First sample", model.predict_proba(X_test[:1]))
+    print(model.scores(X_test, y_test, ("AS", "BAS", "F1S", "AUC", "CEL")))
 
-## Split train and test
-data.split_train_test(test_size=0.2, random_state=2, inplace=True, shuffle=True)
-print(data.X_train.shape, data.X_test.shape)
 
-## Scaling dataset
-data.X_train, scaler_X = data.scale(data.X_train, scaling_methods=("standard", "minmax"))
-data.X_test = scaler_X.transform(data.X_test)
-
-data.y_train, scaler_y = data.encode_label(data.y_train)
-data.y_test = scaler_y.transform(data.y_test)
-
-## Create model
-opt_paras = {"name": "WOA", "epoch": 500, "pop_size": 20}
-model = DfoCfnClassifier(hidden_size=15, act1_name="elu", act2_name="softmax",
-                 obj_name="CEL", optimizer="OriginalWOA", optimizer_paras=None, verbose=True, seed=42)
-
-## Train the model
-model.fit(X=data.X_train, y=data.y_train, lb=-10., ub=10.0)
-
-## Test the model
-y_pred = model.predict(data.X_test, return_prob=True)
-print(y_pred)
-
-## Calculate some metrics
-print(model.score(X=data.X_test, y=data.y_test, method="AS"))
-print(model.scores(X=data.X_test, y=data.y_test, list_methods=["PS", "RS", "NPV", "F1S", "F2S"]))
-print(model.evaluate(y_true=data.y_test, y_pred=y_pred, list_metrics=["F2S", "CKS", "FBS"]))
+if __name__ == "__main__":
+    main()

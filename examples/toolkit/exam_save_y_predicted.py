@@ -1,32 +1,23 @@
-#!/usr/bin/env python
-# Created by "Thieu" at 15:43, 17/09/2023 ----------%                                                                               
-#       Email: nguyenthieu2102@gmail.com            %                                                    
-#       Github: https://github.com/thieu1995        %                         
-# --------------------------------------------------%
+"""Save y predicted with a fitted NumPy cascade."""
 
-from deforce import DfoCfnClassifier, Data
-from sklearn.datasets import make_classification
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+from deforce import DfoCfnClassifier
 
 
-# Create a multi-class classification dataset with 4 classes
-X, y = make_classification(
-    n_samples=300,  # Total number of data points
-    n_features=7,  # Number of features
-    n_informative=3,  # Number of informative features
-    n_redundant=0,  # Number of redundant features
-    n_classes=4,  # Number of classes
-    random_state=42
-)
-data = Data(X, y, name="RandomData")
-data.split_train_test(test_size=0.2, random_state=2)
+def main():
+    X, y = load_iris(return_X_y=True)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, stratify=y, random_state=42)
+    scaler = StandardScaler().fit(X_train)
+    X_test = scaler.transform(X_test)
+    model = DfoCfnClassifier(
+        hidden_size=(6, 3), optimizer_paras={"epoch": 5, "pop_size": 10}, verbose=False, seed=42
+    )
+    model.fit(scaler.transform(X_train), y_train)
+    model.save_y_predicted(X_test, y_test)
 
-opt_paras = {"name": "WOA", "epoch": 10, "pop_size": 30}
-model = DfoCfnClassifier(hidden_size=50, act1_name="tanh", act2_name="sigmoid",
-                 obj_name="CEL", optimizer="OriginalWOA", optimizer_paras=opt_paras, verbose=True)
-model.fit(data.X_train, data.y_train)
-y_pred = model.predict(data.X_test)
-print(model.evaluate(data.y_test, y_pred, list_metrics=("AS", "PS", "F1S")))
 
-## Save predicted results
-model.save_y_predicted(data.X_train, data.y_train, save_path="history", filename="train_y_predicted.csv")
-model.save_y_predicted(data.X_test, data.y_test, save_path="history", filename="test_y_predicted.csv")
+if __name__ == "__main__":
+    main()

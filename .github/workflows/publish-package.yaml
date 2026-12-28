@@ -1,100 +1,98 @@
-name: Tests & Publishes to PyPI
+name: CI and release
 
 on:
+  push:
+    branches: [main, "dev/**"]
+  pull_request:
   release:
     types: [published]
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - "*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
-  PROJECT_NAME: deforce
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  test:
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        python-version: [3.8, 3.9, "3.10", "3.11", "3.12"]
-
+        python: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
-      - uses: actions/checkout@v1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          fetch-depth: 9
-          submodules: false
-
-      - name: Use Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v1
-        with:
-          python-version: ${{ matrix.python-version }}
-
-      - uses: actions/cache@v1
-        id: depcache
-        with:
-          path: deps
-          key: requirements-pip-${{ matrix.python-version }}-${{ hashFiles('requirements.txt') }}
-
-      - name: Download dependencies
-        if: steps.depcache.outputs.cache-hit != 'true'
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            setup.py
+            pyproject.toml
+      - name: Install CPU dependencies and package
         run: |
-          pip download --dest=deps -r requirements.txt
-
-      - name: Install dependencies
-        run: |
-          pip install -U --no-index --find-links=deps deps/*
-
-      - name: Run tests
-        run: |
-          pytest --doctest-modules --junitxml=junit/pytest-results-${{ matrix.python-version }}.xml --cov=$PROJECT_NAME --cov-report=xml tests/
-          flake8 tests/
-
-      - name: Upload pytest test results
-        uses: actions/upload-artifact@master
-        with:
-          name: pytest-results-${{ matrix.python-version }}
-          path: junit/pytest-results-${{ matrix.python-version }}.xml
+          python -m pip install --upgrade pip
+          python -m pip install "torch>=2.0" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+          python -m pip check
+      - name: Run unit tests and examples
+        run: python -m pytest --cov=deforce --cov-report=term-missing --junitxml=results.xml
+      - uses: actions/upload-artifact@v7
         if: always()
-
-      - name: Install distribution dependencies
-        run: pip install --upgrade twine setuptools wheel
-        if: matrix.python-version == 3.11
-
-      - name: Create distribution package
-        run: python setup.py sdist bdist_wheel
-        if: matrix.python-version == 3.11
-
-      - name: Upload distribution package
-        uses: actions/upload-artifact@v2
         with:
-          name: dist-package-${{ matrix.python-version }}
-          path: dist
-        if: matrix.python-version == 3.11
+          name: tests-${{ matrix.python }}
+          path: results.xml
+          if-no-files-found: warn
+
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: |
+          python -m pip install "torch>=2.0" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt -r docs/requirements.txt build twine
+      - name: Lint and check formatting
+        run: |
+          ruff check deforce tests examples setup.py docs/source/conf.py docs/check_links.py
+          ruff format --check deforce tests examples setup.py docs/source/conf.py docs/check_links.py
+      - name: Build documentation
+        run: sphinx-build -W --keep-going -b html docs/source docs/build/html
+      - name: Check HTML links and source anchors
+        run: python docs/check_links.py
+      - name: Build and verify distributions
+        run: |
+          python -m build
+          python -m twine check --strict dist/*
+          python -m pip install --force-reinstall --no-deps dist/*.whl
+          python -I -c "import deforce, importlib.metadata as m; assert deforce.__version__ == m.version('deforce')"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
 
   publish:
+    needs: [test, quality]
+    if: github.event_name == 'release' && github.event.action == 'published'
     runs-on: ubuntu-latest
-    needs: build
-    if: github.event_name == 'release'
     steps:
-      - name: Download a distribution artifact
-        uses: actions/download-artifact@v2
+      - uses: actions/download-artifact@v8
         with:
-          name: dist-package-3.11
-          path: dist
-
-      - name: Publish distribution 📦 to Test PyPI
-        uses: pypa/gh-action-pypi-publish@master
+          name: distributions
+          path: dist/
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          skip_existing: true
-          user: __token__
+          skip-existing: true
           password: ${{ secrets.test_pypi_password }}
-          repository_url: https://test.pypi.org/legacy/
-
-      - name: Publish distribution 📦 to PyPI
-        uses: pypa/gh-action-pypi-publish@master
+          repository-url: https://test.pypi.org/legacy/
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          user: __token__
           password: ${{ secrets.pypi_password }}

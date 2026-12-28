@@ -1,33 +1,27 @@
-#!/usr/bin/env python
-# Created by "Thieu" at 09:49, 25/09/2023 ----------%                                                                               
-#       Email: nguyenthieu2102@gmail.com            %                                                    
-#       Github: https://github.com/thieu1995        %                         
-# --------------------------------------------------%
+"""Lb ub with a fitted NumPy cascade."""
 
-from deforce import DfoCfnClassifier, Data
-from sklearn.datasets import make_classification
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+from deforce import DfoCfnClassifier
 
 
-# Create a multi-class classification dataset with 4 classes
-X, y = make_classification(
-    n_samples=300,  # Total number of data points
-    n_features=7,  # Number of features
-    n_informative=3,  # Number of informative features
-    n_redundant=0,  # Number of redundant features
-    n_classes=4,  # Number of classes
-    random_state=42
-)
-data = Data(X, y, name="RandomData")
-data.split_train_test(test_size=0.2, random_state=2)
+def main():
+    X, y = load_iris(return_X_y=True)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, stratify=y, random_state=42)
+    scaler = StandardScaler().fit(X_train)
+    X_test = scaler.transform(X_test)
+    model = DfoCfnClassifier(
+        hidden_size=(6, 3), optimizer_paras={"epoch": 5, "pop_size": 10}, verbose=False, seed=42
+    )
+    model.fit(scaler.transform(X_train), y_train, lb=-2.0, ub=2.0)
+    print(
+        "Learned parameter range",
+        model.optimizer_.g_best.solution.min(),
+        model.optimizer_.g_best.solution.max(),
+    )
 
-opt_paras = {"name": "WOA", "epoch": 30, "pop_size": 30}
-model = DfoCfnClassifier(hidden_size=50, act1_name="tanh", act2_name="sigmoid",
-                 obj_name="CEL", optimizer="OriginalWOA", optimizer_paras=opt_paras, verbose=True)
-model.fit(data.X_train, data.y_train, lb=(-10., ), ub=(10., ))
-y_pred = model.predict(data.X_test)
 
-## Get parameters for model
-print(model.get_params())
-
-## Get weights of neural network (ELM network)
-print(model.network.get_weights())
+if __name__ == "__main__":
+    main()
