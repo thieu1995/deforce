@@ -68,7 +68,13 @@ def test_stratified_seeds_and_scoring(tmp_path):
 )
 def test_parallel_matches_swarm(mode):
     X, y = data()
-    base = tuner(mode="swarm", cv=2, scoring="AS").fit(X, y)
+    base = tuner(
+        mode="swarm",
+        cv=2,
+        scoring="CEL",
+        seed=0,
+        model_params={"act1_name": "rrelu", "max_epochs": 2, "transformer": StandardScaler()},
+    ).fit(X, y)
     parallel = clone(base).set_params(mode=mode, n_workers=2).fit(X, y)
     assert parallel.optimizer_.mode == mode
     assert base.best_params == parallel.best_params
@@ -122,3 +128,40 @@ def test_single_class_validation_for_cross_entropy():
     X, y = data()
     model = tuner(scoring="CEL").fit(X, y, validation_data=(X[:4] + 1, y[:4]))
     assert np.isfinite(model.best_score_)
+
+
+def test_custom_splitter_seed_and_isolation():
+    from sklearn.model_selection import RepeatedKFold, ShuffleSplit
+
+    from deforce.model.dfo_tune_cfn import _folds
+
+    X, y = data()
+    for cv in (ShuffleSplit(n_splits=2), RepeatedKFold(n_splits=2, n_repeats=2)):
+        a = _folds(cv, X, y, False, 0, None)
+        b = _folds(cv, X, y, False, 0, None)
+        for left, right in zip(a, b):
+            np.testing.assert_array_equal(left[0], right[0])
+            np.testing.assert_array_equal(left[1], right[1])
+        assert cv.random_state is None
+        assert not np.array_equal(a[0][1], _folds(cv, X, y, False, 42, None)[0][1])
+
+
+def test_custom_cv_rejects_leakage_and_handles_masks():
+    from deforce.model.dfo_tune_cfn import _folds
+
+    class Split:
+        def __init__(self, train, valid):
+            self.train = train
+            self.valid = valid
+
+        def split(self, X, y, groups):
+            yield self.train, self.valid
+
+    X, y = data()
+    with pytest.raises(ValueError, match="range"):
+        _folds(Split([0, -1], [29]), X, y, False, 42, None)
+    with pytest.raises(ValueError, match="disjoint"):
+        _folds(Split([0, 1], [1]), X, y, False, 42, None)
+    mask = np.arange(len(X)) % 2 == 0
+    folds = _folds(Split(mask, ~mask), X, y, True, 42, None)
+    np.testing.assert_array_equal(folds[0][0], np.flatnonzero(mask))

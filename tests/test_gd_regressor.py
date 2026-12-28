@@ -78,3 +78,40 @@ def test_supported_optimizers(optimizer):
     model.fit(X, X[:, 0])
     assert np.isfinite(model.loss_train).all()
     assert np.isfinite(model.predict(X)).all()
+
+
+def test_stochastic_transformer_is_local_and_repeatable():
+    from sklearn.pipeline import make_pipeline
+    from sklearn.random_projection import GaussianRandomProjection
+
+    X = np.random.default_rng(42).normal(size=(50, 5))
+    original = X.copy()
+    transformer = make_pipeline(StandardScaler(copy=False), GaussianRandomProjection(n_components=3))
+    model = CfnRegressor(transformer=transformer, max_epochs=2, seed=0)
+    predictions = model.fit(X, X[:, 0]).predict(X)
+    np.testing.assert_array_equal(X, original)
+    np.testing.assert_array_equal(predictions, model.fit(X, X[:, 0]).predict(X))
+    assert transformer.steps[-1][1].random_state is None
+    assert model.transformer_.steps[-1][1].random_state == 0
+
+
+def test_torch_default_dtype_and_reset():
+    original = torch.get_default_dtype()
+    try:
+        torch.set_default_dtype(torch.float64)
+        model = CfnRegressor(seed=42, max_epochs=1).fit(np.eye(3), np.arange(3))
+        assert np.isfinite(model.predict(np.eye(3))).all()
+        model.network.output.reset_parameters()
+    finally:
+        torch.set_default_dtype(original)
+
+
+def test_lbfgs_reevaluates_the_same_randomized_objective(monkeypatch):
+    def reevaluate(self, closure):
+        first = closure()
+        torch.testing.assert_close(first, closure(), rtol=0, atol=0)
+        return first
+
+    monkeypatch.setattr(torch.optim.LBFGS, "step", reevaluate)
+    X = np.linspace(-1, 1, 20)[:, None]
+    CfnRegressor(optimizer="LBFGS", seed=7, act1_name="rrelu", max_epochs=1).fit(X, X)

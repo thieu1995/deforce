@@ -16,7 +16,7 @@ class _Linear(nn.Linear):
     def __init__(self, inputs, outputs, generator):
         self._generator = generator
         super().__init__(inputs, outputs)
-        del self._generator
+        self._generator = None
 
     def reset_parameters(self):
         bound = 1 / math.sqrt(self.in_features)
@@ -168,10 +168,19 @@ class BaseCfnTorch(EstimatorMethods):
         X, y = self._prepare_data(X, y)
         self.transformer_ = None if self.transformer is None else clone(self.transformer)
         if self.transformer_ is not None:
-            X = self.transformer_.fit_transform(X, y)
+            if seed is not None:
+                # Cover nested sklearn pipelines, preserving explicit random states.
+                defaults = {
+                    key: seed
+                    for key, value in self.transformer_.get_params(deep=True).items()
+                    if key.split("__")[-1] == "random_state" and value is None
+                }
+                if defaults:
+                    self.transformer_.set_params(**defaults)
+            X = self.transformer_.fit_transform(X.copy(), y.copy())
         outputs, activation, targets = self._training_targets(y)
         features = torch.tensor(np.ascontiguousarray(X), dtype=torch.float32)
-        net = CfnTorch(X.shape[1], self.hidden_size, outputs, self.act1_name, activation, generator)
+        net = CfnTorch(X.shape[1], self.hidden_size, outputs, self.act1_name, activation, generator).float()
         options = {
             k[len("optimizer__") :] if k.startswith("optimizer__") else k: v
             for k, v in (self.optimizer_paras or {}).items()
@@ -187,7 +196,13 @@ class BaseCfnTorch(EstimatorMethods):
             for batch in indices.split(size):
                 xb, yb = features[batch], targets[batch]
 
-                def closure(xb=xb, yb=yb):
+                # LBFGS can reevaluate a batch repeatedly during line search.
+                # Each closure must use the same randomized activation slopes.
+                state = generator.get_state() if self.optimizer == "LBFGS" else None
+
+                def closure(xb=xb, yb=yb, state=state):
+                    if state is not None:
+                        generator.set_state(state)
                     optimizer.zero_grad()
                     loss = self._loss(criterion, net(xb), yb)
                     if not torch.isfinite(loss):
@@ -205,6 +220,6 @@ class BaseCfnTorch(EstimatorMethods):
 
     def _raw_output(self, X):
         if self.transformer_ is not None:
-            X = self.transformer_.transform(X)
+            X = self.transformer_.transform(X.copy())
         with torch.no_grad():
             return self.network_(torch.tensor(np.ascontiguousarray(X), dtype=torch.float32)).numpy()

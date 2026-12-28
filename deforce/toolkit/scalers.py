@@ -178,6 +178,9 @@ class DataTransformer(TransformerMixin, BaseEstimator):
             options = [options]
         if len(options) != len(methods):
             raise ValueError("Provide one parameter dictionary or None per scaling method")
+        # TransformerMixin.fit_transform calls transform on the original input.
+        # Fit on a private copy so in-place steps cannot scale that input twice.
+        X = np.array(X, copy=True)
         scalers = []
         for method, params in zip(methods, options):
             if method not in self.SUPPORTED_SCALERS:

@@ -45,7 +45,8 @@ def layout(hidden_size, act1_name):
 
 def class_activation(name, n_labels):
     """Choose the score transformation before the classifier's probability link."""
-    if name in ("softmax", "log_softmax", "logsoftmax", "none", "identity"):
+    name = str(name).lower().replace("_", "")
+    if name in ("softmax", "logsoftmax", "none", "identity"):
         return "none"
     if name == "sigmoid":
         # For multiple classes, softmax(log(sigmoid(z))) normalizes sigmoid scores.
@@ -121,12 +122,17 @@ class EstimatorMethods(Persistence):
 
     def _prepare_data(self, X, y):
         X, y = training_data(X, y, self._classification)
+        # A failed refit must not pair old weights with new classes or a new scaler.
+        self.__dict__.pop("network_", None)
         self.n_features_in_ = X.shape[1]
         if self._classification:
             self.classes_, y = np.unique(y, return_inverse=True)
             self.n_labels = len(self.classes_)
             self.is_binary = self.n_labels == 2
         return X, y
+
+    def __sklearn_is_fitted__(self):
+        return hasattr(self, "network_")
 
     def _features(self, X):
         check_is_fitted(self, "network_")

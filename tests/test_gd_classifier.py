@@ -57,3 +57,14 @@ def test_multiclass_metrics_and_labels():
         CfnClassifier(obj_name="BCEL").fit(X, y)
     with pytest.raises(ValueError, match="metric"):
         model.score(X, y, "MSE")
+
+
+def test_failed_refit_does_not_relabel_old_weights():
+    from sklearn.exceptions import NotFittedError
+
+    model = CfnClassifier(max_epochs=1, seed=3).fit(np.eye(3), ["a", "b", "c"])
+    model.set_params(obj_name="BCEL")
+    with pytest.raises(ValueError, match="binary"):
+        model.fit(np.eye(3), [1, 2, 3])
+    with pytest.raises(NotFittedError):
+        model.predict(np.eye(3))

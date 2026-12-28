@@ -51,3 +51,10 @@ def test_differencing():
         differencer.inverse_difference([1])
     series = [2, 5, 6, 9]
     np.testing.assert_array_equal(differencer.inverse_difference(differencer.difference(series)), series[2:])
+
+
+def test_inplace_steps_only_transform_once():
+    X = np.arange(20, dtype=float).reshape(-1, 2)
+    expected = DataTransformer(("standard", "minmax")).fit_transform(X)
+    actual = DataTransformer(("standard", "minmax"), [{"copy": False}, {"copy": False}]).fit_transform(X)
+    np.testing.assert_allclose(actual, expected)

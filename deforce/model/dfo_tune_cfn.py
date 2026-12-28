@@ -7,7 +7,7 @@ import numpy as np
 from mealpy import Problem
 from sklearn.base import BaseEstimator
 from sklearn.model_selection import KFold, StratifiedKFold
-from sklearn.utils.validation import check_is_fitted
+from sklearn.utils.validation import check_consistent_length, check_is_fitted
 
 from deforce.model._base import Persistence, check_seed, training_data
 from deforce.model._mealpy import make_optimizer, solve
@@ -15,7 +15,23 @@ from deforce.model.gd_cfn import CfnClassifier, CfnRegressor
 from deforce.toolkit.metrics import get_all_classification_metrics, get_all_regression_metrics
 
 
+def _indices(values, size):
+    """Normalize splitter masks and reject invalid indices before testing overlap."""
+    indices = np.asarray(values)
+    if indices.ndim != 1:
+        raise ValueError("Fold indices must be one-dimensional")
+    if indices.dtype.kind == "b":
+        if len(indices) != size:
+            raise ValueError("Fold mask must match the sample count")
+        indices = np.flatnonzero(indices)
+    if indices.dtype.kind not in "iu" or np.any(indices < 0) or np.any(indices >= size):
+        raise ValueError("Fold indices must be integers within the sample range")
+    return indices.copy()
+
+
 def _folds(cv, X, y, classification, seed, groups):
+    if groups is not None:
+        check_consistent_length(X, groups)
     if isinstance(cv, Integral):
         if groups is not None:
             raise ValueError("Pass a group-aware cv splitter when supplying groups")
@@ -25,11 +41,19 @@ def _folds(cv, X, y, classification, seed, groups):
         cv = splitter(n_splits=int(cv), shuffle=True, random_state=seed)
     elif hasattr(cv, "split"):
         cv = deepcopy(cv)
-        if getattr(cv, "shuffle", False) and getattr(cv, "random_state", None) is None:
+        # ShuffleSplit and RepeatedKFold have random_state but no shuffle flag.
+        if (
+            seed is not None
+            and getattr(cv, "shuffle", True)
+            and hasattr(cv, "random_state")
+            and cv.random_state is None
+        ):
             cv.random_state = seed
     else:
         raise ValueError("cv must be an integer or a cross-validation splitter")
-    folds = tuple(cv.split(X, y, groups))
+    folds = tuple(
+        (_indices(train, len(X)), _indices(valid, len(X))) for train, valid in cv.split(X, y, groups)
+    )
     if not folds:
         raise ValueError("cv produced no validation folds")
     for train, valid in folds:

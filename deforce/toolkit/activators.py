@@ -5,7 +5,7 @@
 # --------------------------------------------------%
 
 import numpy as np
-from scipy.special import expit
+from scipy.special import expit, ndtr
 
 
 def none(x):
@@ -24,11 +24,13 @@ def celu(x, alpha=1.0):
     return np.maximum(0, x) + np.minimum(0, alpha * (np.expm1(np.minimum(x / alpha, 0))))
 
 
-def prelu(x, alpha=0.5):
+def prelu(x, alpha=0.25):
     return np.where(x < 0, alpha * x, x)
 
 
-def gelu(x, alpha=0.044715):
+def gelu(x, alpha=None):
+    if alpha is None:
+        return x * ndtr(x)
     return x / 2 * (1 + np.tanh(np.sqrt(2.0 / np.pi) * (x + alpha * x**3)))
 
 
@@ -36,7 +38,7 @@ def elu(x, alpha=1):
     return np.where(x < 0, alpha * (np.expm1(np.minimum(x, 0))), x)
 
 
-def selu(x, alpha=1.67326324, scale=1.05070098):
+def selu(x, alpha=1.6732632423543772, scale=1.0507009873554805):
     return np.where(x < 0, scale * alpha * (np.expm1(np.minimum(x, 0))), scale * x)
 
 
@@ -58,8 +60,8 @@ def sigmoid(x):
     return expit(x)
 
 
-def hard_sigmoid(x, lower=-2.5, upper=2.5):
-    return np.where(x < lower, 0, np.where(x > upper, 1, 0.2 * x + 0.5))
+def hard_sigmoid(x, lower=-3.0, upper=3.0):
+    return (np.clip(x, lower, upper) - lower) / (upper - lower)
 
 
 def log_sigmoid(x):
@@ -72,7 +74,7 @@ def swish(x):
 
 
 def hard_swish(x, lower=-3.0, upper=3.0):
-    return np.where(x <= lower, 0, np.where(x >= upper, x, x * (x + 3) / 6))
+    return x * hard_sigmoid(x, lower, upper)
 
 
 def soft_plus(x, beta=1.0):
