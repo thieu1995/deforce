@@ -1,19 +1,16 @@
 Installation and training
 =========================
 
-Install the `published package <https://pypi.org/project/deforce/>`_ with
-``python -m pip install deforce==1.1.0``. To work on the source and run the
-examples, install an editable checkout of the same version.
+Install the `published package <https://pypi.org/project/deforce/>`_ from PyPI.
 
 .. code-block:: sh
 
-   git clone --branch v1.1.0 https://github.com/thieu1995/deforce.git
-   cd deforce
-   python -m pip install -e ".[dev]"
+   python -m pip install deforce
 
 Python 3.8 or newer is required. Install a PyTorch build compatible with your
 Python version and operating system. The package requires MEALPY 3.1.0 or
-newer and PerMetrics 2.2.0 or newer.
+newer and PerMetrics 2.2.0 or newer. For an editable installation and
+instructions for running the tests, see :doc:`development`.
 
 Choose a cascade
 ----------------

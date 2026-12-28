@@ -29,5 +29,6 @@ The estimators implement the scikit-learn interface.
    pages/tuning
    pages/deforce
    pages/support
+   pages/development
 
 :ref:`genindex` · :ref:`search`
