@@ -43,7 +43,17 @@ def layout(hidden_size, act1_name):
     return widths, tuple(names)
 
 
-def training_data(X, y, classification):
+def class_activation(name, n_labels):
+    """Choose the score transformation before the classifier's probability link."""
+    if name in ("softmax", "log_softmax", "logsoftmax", "none", "identity"):
+        return "none"
+    if name == "sigmoid":
+        # For multiple classes, softmax(log(sigmoid(z))) normalizes sigmoid scores.
+        return "none" if n_labels == 2 else "log_sigmoid"
+    return name
+
+
+def training_data(X, y, classification, *, require_two_classes=True):
     X, y = check_X_y(X, y, multi_output=True, y_numeric=not classification)
     if y.ndim == 2 and y.shape[1] == 1:
         y = y.ravel()
@@ -51,7 +61,7 @@ def training_data(X, y, classification):
         if y.ndim != 1:
             raise ValueError("Classification expects a single label per sample")
         check_classification_targets(y)
-        if len(np.unique(y)) < 2:
+        if require_two_classes and len(np.unique(y)) < 2:
             raise ValueError("Classification requires at least two classes")
     return X, y
 

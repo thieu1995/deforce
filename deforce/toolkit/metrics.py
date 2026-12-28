@@ -34,7 +34,7 @@ def regression_metrics(y, pred, metrics, n_features=None):
         if name not in RegressionMetric.SUPPORT:
             raise ValueError(f"Unknown regression metric {name!r}")
         options = dict(metrics[name] or {}) if isinstance(metrics, dict) else {}
-        if name in ("ACOD", "AR2") and n_features is not None:
+        if name in ("ACOD", "AR2", "RSE") and n_features is not None:
             options.setdefault("X_shape", (len(y), n_features))
         result[name] = getattr(evaluator, name)(**options)
     return result

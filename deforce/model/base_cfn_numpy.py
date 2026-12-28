@@ -3,7 +3,7 @@
 import numpy as np
 from mealpy import FloatVar, Problem
 
-from deforce.model._base import EstimatorMethods, check_seed, layout
+from deforce.model._base import EstimatorMethods, check_seed, class_activation, layout
 from deforce.model._mealpy import OPTIMIZERS, make_optimizer, solve
 from deforce.toolkit import activators
 from deforce.toolkit.metrics import classification_metrics, regression_metrics
@@ -115,7 +115,7 @@ class _WeightProblem(Problem):
     def obj_func(self, solution):
         output = self.network.forward(self.X, solution)
         if self.classification:
-            return classification_metrics(self.y, output, [self.metric])[self.metric]
+            return classification_metrics(self.y, activators.softmax(output), [self.metric])[self.metric]
         return regression_metrics(self.y, output, [self.metric], self.X.shape[1])[self.metric]
 
 
@@ -168,9 +168,8 @@ class BaseDfoCfn(EstimatorMethods):
         X, y = self._prepare_data(X, y)
         if self._classification:
             objectives = self.SUPPORTED_CLS_OBJECTIVES
-            if self.act2_name not in ("softmax", "log_softmax", "logsoftmax", "sigmoid", "none", "identity"):
-                raise ValueError("Classifier act2_name must be softmax, log_softmax, sigmoid or none")
-            outputs, activation = self.n_labels, "softmax"
+            outputs = self.n_labels
+            activation = class_activation(self.act2_name, outputs)
             if obj_weights is not None:
                 raise ValueError("obj_weights is only supported for regression")
         else:

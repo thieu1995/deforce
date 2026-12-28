@@ -133,7 +133,9 @@ class DfoTuneCfn(Persistence, BaseEstimator):
         else:
             if groups is not None:
                 raise ValueError("Cannot combine groups and validation_data")
-            X_val, y_val = training_data(*validation_data, classification=classification)
+            X_val, y_val = training_data(
+                *validation_data, classification=classification, require_two_classes=False
+            )
             if X.shape[1:] != X_val.shape[1:] or y.shape[1:] != y_val.shape[1:]:
                 raise ValueError("Training and validation dimensions do not match")
             if classification and not np.isin(y_val, np.unique(y)).all():

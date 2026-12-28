@@ -116,3 +116,9 @@ def test_grouped_regression():
 def test_reject_invalid_settings(options):
     with pytest.raises(ValueError):
         tuner(**options).fit(*data())
+
+
+def test_single_class_validation_for_cross_entropy():
+    X, y = data()
+    model = tuner(scoring="CEL").fit(X, y, validation_data=(X[:4] + 1, y[:4]))
+    assert np.isfinite(model.best_score_)

@@ -3,6 +3,7 @@
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 
 from deforce.model.base_cfn_numpy import BaseDfoCfn
+from deforce.toolkit.activators import softmax
 
 
 class DfoCfnRegressor(BaseDfoCfn, RegressorMixin, BaseEstimator):
@@ -50,4 +51,4 @@ class DfoCfnClassifier(BaseDfoCfn, ClassifierMixin, BaseEstimator):
 
     def predict_proba(self, X):
         """Return probabilities in classes_ order."""
-        return self._raw_output(self._features(X))
+        return softmax(self._raw_output(self._features(X)))

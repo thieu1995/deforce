@@ -6,6 +6,7 @@ from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 from torch import nn
 from torch.nn import functional as F
 
+from deforce.model._base import class_activation
 from deforce.model.base_cfn_torch import BaseCfnTorch
 
 
@@ -78,13 +79,12 @@ class CfnClassifier(BaseCfnTorch, ClassifierMixin, BaseEstimator):
         )
 
     def _training_targets(self, y):
-        if self.act2_name not in ("softmax", "log_softmax", "logsoftmax", "sigmoid", "none", "identity"):
-            raise ValueError("Classifier act2_name must be softmax, log_softmax, sigmoid or none")
+        activation = class_activation(self.act2_name, self.n_labels)
         if self.obj_name in ("BCEL", "BCELL"):
             if not self.is_binary:
                 raise ValueError("BCEL and BCELL require binary targets")
-            return 1, "none", torch.tensor(y[:, None], dtype=torch.float32)
-        return self.n_labels, "none", torch.tensor(y, dtype=torch.long)
+            return 1, activation, torch.tensor(y[:, None], dtype=torch.float32)
+        return self.n_labels, activation, torch.tensor(y, dtype=torch.long)
 
     def _loss(self, criterion, logits, targets):
         if self.obj_name == "NLLL":
