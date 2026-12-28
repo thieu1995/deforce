@@ -1,11 +1,11 @@
 Data and metrics
 ================
 
-.. autoclass:: deforce.Data
+.. autoclass:: deforce.toolkit.preprocessor.Data
    :members: split_train_test, set_train_test, scale, encode_label
    :undoc-members:
 
-.. autoclass:: deforce.DataTransformer
+.. autoclass:: deforce.toolkit.scalers.DataTransformer
    :members: fit, transform, inverse_transform
    :undoc-members:
 

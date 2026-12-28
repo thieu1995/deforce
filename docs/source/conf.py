@@ -10,3 +10,6 @@ extensions = ["sphinx.ext.autodoc", "sphinx.ext.napoleon", "sphinx.ext.viewcode"
 html_theme = "sphinx_rtd_theme"
 html_title = f"deforce {release}"
 autodoc_member_order = "bysource"
+# Keep source backlinks anchored in the module that defines each object.
+viewcode_follow_imported_members = False
+add_module_names = False

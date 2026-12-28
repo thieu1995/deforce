@@ -47,6 +47,7 @@
   average precision, top-k accuracy, calibration errors, WAPE and the ROC-AUC alias.
   Use macro averaging for multiclass precision, recall and F-scores. Pass feature
   dimensions to adjusted R² and residual standard error.
+- Reject incomplete lists of parameter bounds and non-integral widths. Accept NumPy integer values.
 - Support per-metric keyword options and export multi-output predictions as separate CSV columns.
 - Fix Yeo–Johnson transformation and inversion, estimate powers independently per feature,
   validate scaler parameter lengths and preserve input shapes for single samples.
@@ -73,7 +74,7 @@
 ### 🧪 Delivery and documentation
 
 - Run tests and all 17 standalone examples on Python 3.8 through 3.15 in CI.
-  Verify formatting, strict Sphinx builds, package metadata and wheel imports.
+  Verify formatting, strict Sphinx builds, internal links, package metadata and wheel imports.
   Publish distributions only on a published GitHub release after checks pass.
 - Refresh the README, badges, citation metadata, API reference, Read the Docs configuration,
   architecture examples and migration guidance. Replace outdated installation commands.

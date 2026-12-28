@@ -59,10 +59,12 @@ jobs:
           python -m pip install -r requirements.txt -r docs/requirements.txt build twine
       - name: Lint and check formatting
         run: |
-          ruff check deforce tests examples setup.py docs/source/conf.py
-          ruff format --check deforce tests examples setup.py docs/source/conf.py
+          ruff check deforce tests examples setup.py docs/source/conf.py docs/check_links.py
+          ruff format --check deforce tests examples setup.py docs/source/conf.py docs/check_links.py
       - name: Build documentation
         run: sphinx-build -W --keep-going -b html docs/source docs/build/html
+      - name: Check HTML links and source anchors
+        run: python docs/check_links.py
       - name: Build and verify distributions
         run: |
           python -m build

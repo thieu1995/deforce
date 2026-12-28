@@ -13,14 +13,14 @@ The estimators implement the scikit-learn interface.
      - Regression
      - Classification
    * - PyTorch gradients
-     - :class:`deforce.CfnRegressor`
-     - :class:`deforce.CfnClassifier`
+     - :class:`~deforce.model.gd_cfn.CfnRegressor`
+     - :class:`~deforce.model.gd_cfn.CfnClassifier`
    * - MEALPY weight search
-     - :class:`deforce.DfoCfnRegressor`
-     - :class:`deforce.DfoCfnClassifier`
+     - :class:`~deforce.model.dfo_cfn.DfoCfnRegressor`
+     - :class:`~deforce.model.dfo_cfn.DfoCfnClassifier`
    * - Hyperparameter search
-     - :class:`deforce.DfoTuneCfn`
-     - :class:`deforce.DfoTuneCfn`
+     - :class:`~deforce.model.dfo_tune_cfn.DfoTuneCfn`
+     - :class:`~deforce.model.dfo_tune_cfn.DfoTuneCfn`
 
 .. toctree::
    :maxdepth: 2

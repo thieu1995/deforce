@@ -122,6 +122,7 @@ ruff check deforce tests examples
 ruff format --check deforce tests examples
 python -m pip install -r docs/requirements.txt
 sphinx-build -W -b html docs/source docs/build/html
+python docs/check_links.py
 ```
 
 ## 📚 Citation

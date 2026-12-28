@@ -4,7 +4,7 @@ Models
 PyTorch training
 ----------------
 
-.. autoclass:: deforce.CfnRegressor
+.. autoclass:: deforce.model.gd_cfn.CfnRegressor
 
    .. automethod:: fit
 
@@ -20,7 +20,7 @@ PyTorch training
 
    .. automethod:: load_model
 
-.. autoclass:: deforce.CfnClassifier
+.. autoclass:: deforce.model.gd_cfn.CfnClassifier
 
    .. automethod:: fit
 
@@ -37,7 +37,7 @@ PyTorch training
 Derivative-free training
 ------------------------
 
-.. autoclass:: deforce.DfoCfnRegressor
+.. autoclass:: deforce.model.dfo_cfn.DfoCfnRegressor
 
    .. automethod:: fit
 
@@ -49,7 +49,7 @@ Derivative-free training
 
    .. automethod:: evaluate
 
-.. autoclass:: deforce.DfoCfnClassifier
+.. autoclass:: deforce.model.dfo_cfn.DfoCfnClassifier
 
    .. automethod:: fit
 
@@ -66,7 +66,7 @@ Derivative-free training
 Hyperparameter search
 ---------------------
 
-.. autoclass:: deforce.DfoTuneCfn
+.. autoclass:: deforce.model.dfo_tune_cfn.DfoTuneCfn
    :members: fit, predict, predict_proba, score, scores, evaluate, save_convergence
    :undoc-members:
 
