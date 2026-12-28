@@ -1,65 +1,30 @@
-#!/usr/bin/env python
-# Created by "Thieu" at 09:18, 17/09/2023 ----------%                                                                               
-#       Email: nguyenthieu2102@gmail.com            %                                                    
-#       Github: https://github.com/thieu1995        %                         
-# --------------------------------------------------%
+"""Select the smallest validation error without fitting scalers on validation data."""
 
-import numpy as np
-from deforce import Data, CfnRegressor
-from sklearn.model_selection import GridSearchCV
+from sklearn.compose import TransformedTargetRegressor
 from sklearn.datasets import load_diabetes
+from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.preprocessing import StandardScaler
+
+from deforce import CfnRegressor
 
 
-## Load data object
-# total samples = 442, total features = 10
-X, y = load_diabetes(return_X_y=True)
-data = Data(X, y)
+def main():
+    X, y = load_diabetes(return_X_y=True)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=42)
+    model = CfnRegressor(max_epochs=12, optimizer="Adam", transformer=StandardScaler(), seed=42)
+    estimator = TransformedTargetRegressor(regressor=model, transformer=StandardScaler())
+    search = GridSearchCV(
+        estimator,
+        {"regressor__hidden_size": [8, (16, 8)], "regressor__act1_name": ["tanh", "relu"]},
+        cv=3,
+        scoring="neg_mean_squared_error",
+        error_score="raise",
+    )
+    search.fit(X_train, y_train)
+    print("Best parameters", search.best_params_)
+    print("Validation MSE", -search.best_score_)
+    print(model.evaluate(y_test, search.predict(X_test), ["R2", "RMSE"]))
 
-## Split train and test
-data.split_train_test(test_size=0.2, random_state=2, inplace=True)
-print(data.X_train.shape, data.X_test.shape)
 
-## Scaling dataset
-data.X_train, scaler_X = data.scale(data.X_train, scaling_methods=("standard", "minmax"))
-data.X_test = scaler_X.transform(data.X_test)
-
-data.y_train, scaler_y = data.scale(data.y_train, scaling_methods=("standard", "minmax"))
-data.y_test = scaler_y.transform(np.reshape(data.y_test, (-1, 1)))
-
-## Set up parameters for CFN
-params = {
-    "hidden_size": [15, 20, 25],
-    "act1_name": ["elu", "tanh"], #  ['relu', 'sigmoid', 'hardsigmoid', 'tanh', 'elu', 'celu', 'selu', 'glu', 'gelu'],
-    "act2_name": ["elu", "tanh"], #  ['relu', 'sigmoid', 'hardsigmoid', 'tanh', 'elu', 'celu', 'selu', 'glu', 'gelu'],
-    "obj_name": ["MAE", "MSE"],
-    "max_epochs": [10, 20],
-    "batch_size": [16],
-    "optimizer": ["Adam"], # ["Adadelta", "Adam", "Adamax", "RMSprop", "SGD"],
-    "optimizer_paras": [
-        {"lr": 0.01,},
-        {"lr": 0.02,},
-    ]
-}
-
-## Define the model
-model = CfnRegressor(verbose=False, seed=42)
-
-## Define the gridsearch object
-gs = GridSearchCV(model, params, refit=True, cv=3, verbose=2)
-
-## Train the gridsearch
-gs.fit(data.X_train, data.y_train)
-
-## Get the best score and best parameter
-print(gs.best_score_, gs.best_params_)
-
-# Get the model with the best parameters
-best_model = gs.best_estimator_
-
-## Get the prediction of the best model
-y_pred = best_model.predict(data.X_test)
-
-## Calculate some metrics
-print(best_model.score(X=data.X_test, y=data.y_test, method="RMSE"))
-print(best_model.scores(X=data.X_test, y=data.y_test, list_methods=["R2", "NSE", "MAPE"]))
-print(best_model.evaluate(y_true=data.y_test, y_pred=y_pred, list_metrics=["R2", "NSE", "MAPE", "NNSE"]))
+if __name__ == "__main__":
+    main()

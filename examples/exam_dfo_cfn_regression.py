@@ -1,43 +1,32 @@
-#!/usr/bin/env python
-# Created by "Thieu" at 21:35, 02/11/2023 ----------%                                                                               
-#       Email: nguyenthieu2102@gmail.com            %                                                    
-#       Github: https://github.com/thieu1995        %                         
-# --------------------------------------------------%
+"""Train a cascade for regression with DfoCfnRegressor."""
 
-import numpy as np
-from deforce import Data, DfoCfnRegressor
 from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+from deforce import DfoCfnRegressor
 
 
-## Load data object
-# total samples = 442, total features = 10
-X, y = load_diabetes(return_X_y=True)
-data = Data(X, y)
+def main():
+    X, y = load_diabetes(return_X_y=True)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    scaler = StandardScaler().fit(X_train)
+    X_train, X_test = scaler.transform(X_train), scaler.transform(X_test)
+    target = StandardScaler().fit(y_train[:, None])
+    y_train = target.transform(y_train[:, None])
+    model = DfoCfnRegressor(
+        hidden_size=(12, 6),
+        act1_name=("tanh", "relu"),
+        seed=42,
+        verbose=False,
+        obj_name="MSE",
+        optimizer="OriginalWOA",
+        optimizer_paras={"epoch": 10, "pop_size": 15},
+    )
+    model.fit(X_train, y_train)
+    prediction = target.inverse_transform(model.predict(X_test))
+    print(model.evaluate(y_test, prediction, ("RMSE", "MAE", "R2", "WAPE")))
 
-## Split train and test
-data.split_train_test(test_size=0.2, random_state=2)
-print(data.X_train.shape, data.X_test.shape)
 
-## Scaling dataset
-data.X_train, scaler_X = data.scale(data.X_train, scaling_methods=("standard"))
-data.X_test = scaler_X.transform(data.X_test)
-
-data.y_train, scaler_y = data.scale(data.y_train, scaling_methods=("minmax", ))
-data.y_test = scaler_y.transform(np.reshape(data.y_test, (-1, 1)))
-
-## Create model
-opt_paras = {"name": "WOA", "epoch": 250, "pop_size": 30}
-model = DfoCfnRegressor(hidden_size=10, act1_name="tanh", act2_name="sigmoid",
-                        obj_name="MSE", optimizer="BaseGA", optimizer_paras=None, verbose=True, seed=42)
-
-## Train the model
-model.fit(data.X_train, data.y_train)
-
-## Test the model
-y_pred = model.predict(data.X_test)
-print(y_pred)
-
-## Calculate some metrics
-print(model.score(X=data.X_test, y=data.y_test, method="RMSE"))
-print(model.scores(X=data.X_test, y=data.y_test, list_methods=["R2", "NSE", "MAPE"]))
-print(model.evaluate(y_true=data.y_test, y_pred=y_pred, list_metrics=["R2", "NSE", "MAPE", "NNSE"]))
+if __name__ == "__main__":
+    main()
