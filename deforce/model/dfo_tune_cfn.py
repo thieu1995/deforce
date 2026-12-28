@@ -1,164 +1,203 @@
-#!/usr/bin/env python
-# Created by "Thieu" at 21:21, 06/04/2024 ----------%                                                                               
-#       Email: nguyenthieu2102@gmail.com            %                                                    
-#       Github: https://github.com/thieu1995        %                         
-# --------------------------------------------------%
+"""Reproducible MEALPY hyperparameter search for torch cascade networks."""
 
-import pickle
+from copy import deepcopy
+from numbers import Integral
+
 import numpy as np
-import pandas as pd
-from pathlib import Path
-from sklearn.model_selection import KFold
 from mealpy import Problem
-from deforce.model._mealpy import make_optimizer
-from permetrics import ClassificationMetric, RegressionMetric
+from sklearn.base import BaseEstimator
+from sklearn.model_selection import KFold, StratifiedKFold
+from sklearn.utils.validation import check_is_fitted
+
+from deforce.model._base import Persistence, check_seed, training_data
+from deforce.model._mealpy import make_optimizer, solve
+from deforce.model.gd_cfn import CfnClassifier, CfnRegressor
 from deforce.toolkit.metrics import get_all_classification_metrics, get_all_regression_metrics
-from deforce.toolkit import validators
-from deforce.model.gd_cfn import CfnRegressor, CfnClassifier
+
+
+def _folds(cv, X, y, classification, seed, groups):
+    if isinstance(cv, Integral):
+        if groups is not None:
+            raise ValueError("Pass a group-aware cv splitter when supplying groups")
+        if classification and np.min(np.unique(y, return_counts=True)[1]) < cv:
+            raise ValueError("Each class must have at least cv samples for stratified validation")
+        splitter = StratifiedKFold if classification else KFold
+        cv = splitter(n_splits=int(cv), shuffle=True, random_state=seed)
+    elif hasattr(cv, "split"):
+        cv = deepcopy(cv)
+        if getattr(cv, "shuffle", False) and getattr(cv, "random_state", None) is None:
+            cv.random_state = seed
+    else:
+        raise ValueError("cv must be an integer or a cross-validation splitter")
+    folds = tuple(cv.split(X, y, groups))
+    if not folds:
+        raise ValueError("cv produced no validation folds")
+    for train, valid in folds:
+        if not len(train) or not len(valid) or np.intersect1d(train, valid).size:
+            raise ValueError("Training and validation folds must be nonempty and disjoint")
+        if groups is not None and np.intersect1d(np.asarray(groups)[train], np.asarray(groups)[valid]).size:
+            raise ValueError("A group occurs in both training and validation")
+        if classification and len(np.unique(y[train])) != len(np.unique(y)):
+            raise ValueError("Every training fold must contain all classes")
+    return folds
 
 
 class HyperparameterProblem(Problem):
-    def __init__(self, bounds=None, minmax="max", X=None, y=None, model_class=None, metric_class=None, obj_name=None, cv=5, seed=None, **kwargs):
-        self.model_class = model_class
-        self.model = None
-        self.X = X
-        self.y = y
-        self.metric_class = metric_class
-        self.obj_name = obj_name
-        self.cv = cv
-        self.seed = seed
-        self.kf = KFold(n_splits=cv, shuffle=True, random_state=self.seed)
-        super().__init__(bounds, minmax, **kwargs)
+    """Evaluate every candidate on the same folds with fresh, fold-local models."""
 
-    def obj_func(self, x):
-        x_decoded = self.decode_solution(x)
-        self.model = self.model_class(**x_decoded)
+    def obj_func(self, solution):
+        params = {**self.model_params, **self.decode_solution(solution)}
         scores = []
-        # Perform custom cross-validation
-        for train_idx, test_idx in self.kf.split(self.X):
-            # Split the data into training and test sets
-            X_train, X_test = self.X[train_idx], self.X[test_idx]
-            y_train, y_test = self.y[train_idx], self.y[test_idx]
-            # Train the model on the training set
-            self.model.fit(X_train, y_train)
-            # Make predictions on the test set
-            y_pred = self.model.predict(X_test)
-            # Calculate accuracy for the current fold
-            mt = self.metric_class(y_test, y_pred)
-            score = mt.get_metric_by_name(self.obj_name)[self.obj_name]
-            # Accumulate accuracy across folds
-            scores.append(score)
-        return np.mean(scores)
+        for (train, valid), seed in zip(self.folds, self.fold_seeds):
+            model = self.model_class(**params, seed=seed)
+            model.fit(self.X[train], self.y[train])
+            scores.append(np.mean(model.score(self.X[valid], self.y[valid], method=self.metric)))
+        result = float(np.mean(scores))
+        if not np.isfinite(result):
+            raise ValueError(f"{self.metric} returned a non-finite validation score")
+        return result
 
 
-class DfoTuneCfn:
+class DfoTuneCfn(Persistence, BaseEstimator):
+    """Tune a CfnRegressor or CfnClassifier on development data.
+
+    Use MEALPY bounds named after estimator parameters. model_params supplies
+    fixed options such as a transformer, which is cloned inside each fit.
+    Integer cv uses shuffled KFold for regression or StratifiedKFold for
+    classification. A scikit-learn splitter can be supplied instead.
+
+    mode selects MEALPY's single, swarm, thread or process scheduling.
+    Parallelism is across candidates. Each candidate evaluates folds in order.
+    """
 
     SUPPORTED_CLS_METRICS = get_all_classification_metrics()
     SUPPORTED_REG_METRICS = get_all_regression_metrics()
 
-    def __init__(self, problem_type="regression", bounds=None, cv=5, scoring="MSE",
-                 optimizer="OriginalWOA", optimizer_paras=None, verbose=True, seed=None):
-        if problem_type == "regression":
-            self.network_class = CfnRegressor
-            self.scoring = validators.check_str("scoring", scoring, self.SUPPORTED_REG_METRICS)
-            self.minmax = self.SUPPORTED_REG_METRICS[self.scoring]
-            self.metric_class = RegressionMetric
-        else:
-            self.network_class = CfnClassifier
-            self.scoring = validators.check_str("scoring", scoring, self.SUPPORTED_CLS_METRICS)
-            self.minmax = self.SUPPORTED_CLS_METRICS[self.scoring]
-            self.metric_class = ClassificationMetric
-        self.seed = seed
+    def __init__(
+        self,
+        problem_type="regression",
+        bounds=None,
+        cv=5,
+        scoring=None,
+        optimizer="OriginalWOA",
+        optimizer_paras=None,
+        verbose=True,
+        seed=None,
+        mode="single",
+        n_workers=None,
+        model_params=None,
+    ):
         self.problem_type = problem_type
         self.bounds = bounds
         self.cv = cv
-        self.verbose = "console" if verbose else "None"
+        self.scoring = scoring
+        self.optimizer = optimizer
         self.optimizer_paras = optimizer_paras
-        self.optimizer = make_optimizer(optimizer, optimizer_paras, default_epochs=500)
-        self.best_params = None
-        self.best_estimator = None
-        self.loss_train = None
+        self.verbose = verbose
+        self.seed = seed
+        self.mode = mode
+        self.n_workers = n_workers
+        self.model_params = model_params
 
-    def fit(self, X, y):
-        self.problem = HyperparameterProblem(self.bounds, self.minmax, X, y, self.network_class, self.metric_class,
-                                             obj_name=self.scoring, cv=self.cv, log_to=self.verbose)
-        self.optimizer.solve(self.problem, seed=self.seed)
-        self.best_params = self.optimizer.problem.decode_solution(self.optimizer.g_best.solution)
-        self.best_estimator = self.network_class(**{**self.best_params, "seed": self.seed})
-        self.best_estimator.fit(X, y)
-        self.loss_train = self.optimizer.history.list_global_best_fit
+    def fit(self, X, y, *, groups=None, validation_data=None):
+        """Search on CV folds or a supplied validation pair, then refit on X, y only.
+
+        Keep the final test set outside this call. Providing validation_data
+        replaces cv and cannot be combined with groups.
+        """
+        seed = check_seed(self.seed)
+        if self.problem_type not in ("regression", "classification"):
+            raise ValueError("problem_type must be regression or classification")
+        classification = self.problem_type == "classification"
+        model_class = CfnClassifier if classification else CfnRegressor
+        metrics = self.SUPPORTED_CLS_METRICS if classification else self.SUPPORTED_REG_METRICS
+        metric = self.scoring if self.scoring is not None else ("AS" if classification else "MSE")
+        if metric not in metrics:
+            raise ValueError(f"Unknown scoring objective {metric!r} for {self.problem_type}")
+        params = dict(self.model_params or {})
+        bounds = self.bounds if isinstance(self.bounds, (tuple, list, np.ndarray)) else [self.bounds]
+        if len(bounds) == 0 or any(not hasattr(bound, "name") for bound in bounds):
+            raise ValueError("bounds must contain MEALPY variables")
+        names = [b.name for b in bounds]
+        if len(names) != len(set(names)) or set(names).intersection(params):
+            raise ValueError("Each parameter must appear once across bounds and model_params")
+        allowed = set(model_class().get_params()) - {"seed"}
+        unknown = (set(names) | set(params)) - allowed
+        if unknown:
+            raise ValueError(f"Invalid model parameters {sorted(unknown)}. Set seed on DfoTuneCfn only.")
+
+        X, y = training_data(X, y, classification)
+        if validation_data is None:
+            search_X, search_y = X, y
+            folds = _folds(self.cv, X, y, classification, seed, groups)
+        else:
+            if groups is not None:
+                raise ValueError("Cannot combine groups and validation_data")
+            X_val, y_val = training_data(*validation_data, classification=classification)
+            if X.shape[1:] != X_val.shape[1:] or y.shape[1:] != y_val.shape[1:]:
+                raise ValueError("Training and validation dimensions do not match")
+            if classification and not np.isin(y_val, np.unique(y)).all():
+                raise ValueError("Unknown class in validation_data")
+            search_X = np.concatenate((X, X_val))
+            search_y = np.concatenate((y, y_val))
+            folds = ((np.arange(len(X)), np.arange(len(X), len(search_X))),)
+
+        # The same fold gets the same initialization across all candidates.
+        streams = np.random.SeedSequence(seed).spawn(len(folds))
+        fold_seeds = tuple(int(stream.generate_state(1)[0]) for stream in streams)
+        problem = HyperparameterProblem(
+            bounds=bounds,
+            minmax=metrics[metric],
+            X=search_X,
+            y=search_y,
+            model_class=model_class,
+            model_params=params,
+            metric=metric,
+            folds=folds,
+            fold_seeds=fold_seeds,
+            log_to="console" if self.verbose else None,
+        )
+        optimizer = make_optimizer(self.optimizer, self.optimizer_paras, default_epochs=500)
+        best = solve(optimizer, problem, seed, self.mode, self.n_workers)
+        chosen = problem.decode_solution(best.solution)
+        estimator = model_class(**params, **chosen, seed=seed).fit(X, y)
+        self.best_estimator_ = self.best_estimator = estimator
+        self.best_params_ = self.best_params = chosen
+        self.best_score_ = float(best.target.fitness)
+        self.cv_splits_, self.fold_seeds_ = folds, fold_seeds
+        self.problem, self.optimizer_ = problem, optimizer
+        self.scoring_, self.minmax = metric, metrics[metric]
+        self.loss_train = np.asarray(optimizer.history.list_global_best_fit)
         return self
 
-    def predict(self, X):
-        if self.best_params is None or self.best_estimator is None:
-            raise ValueError(f"Model is not trained, please call the fit() function.")
-        return self.best_estimator.predict(X)
+    def predict(self, X, return_prob=False):
+        check_is_fitted(self, "best_estimator_")
+        return self.best_estimator_.predict(X, return_prob=return_prob)
+
+    def predict_proba(self, X):
+        check_is_fitted(self, "best_estimator_")
+        return self.best_estimator_.predict_proba(X)
+
+    def score(self, X, y, method=None):
+        check_is_fitted(self, "best_estimator_")
+        return self.best_estimator_.score(X, y, method)
+
+    def scores(self, X, y, list_methods=None):
+        check_is_fitted(self, "best_estimator_")
+        return self.best_estimator_.scores(X, y, list_methods)
+
+    def evaluate(self, y_true, y_pred, list_metrics=None):
+        check_is_fitted(self, "best_estimator_")
+        return self.best_estimator_.evaluate(y_true, y_pred, list_metrics)
 
     def save_convergence(self, save_path="history", filename="convergence.csv"):
-        """
-        Save the convergence (fitness value) during the training process to csv file.
+        self.save_training_loss(save_path, filename)
 
-        Parameters
-        ----------
-        save_path : saved path (relative path, consider from current executed script path)
-        filename : name of the file, needs to have ".csv" extension
-        """
-        Path(save_path).mkdir(parents=True, exist_ok=True)
-        if self.loss_train is None:
-            print(f"{self.__class__.__name__} network doesn't have training loss!")
-        else:
-            data = {"epoch": list(range(1, len(self.loss_train) + 1)), "loss": self.loss_train}
-            pd.DataFrame(data).to_csv(f"{save_path}/{filename}", index=False)
-
-    def save_performance_metrics(self, y_true, y_pred, list_metrics=("RMSE", "MAE"), save_path="history", filename="metrics.csv"):
-        """
-        Save evaluation metrics to csv file
-
-        Parameters
-        ----------
-        y_true : ground truth data
-        y_pred : predicted output
-        list_metrics : list of evaluation metrics
-        save_path : saved path (relative path, consider from current executed script path)
-        filename : name of the file, needs to have ".csv" extension
-        """
-        Path(save_path).mkdir(parents=True, exist_ok=True)
-        results = self.best_estimator.evaluate(y_true, y_pred, list_metrics)
-        df = pd.DataFrame.from_dict(results, orient='index').T
-        df.to_csv(f"{save_path}/{filename}", index=False)
-
-    def save_y_predicted(self, X, y_true, save_path="history", filename="y_predicted.csv"):
-        """
-        Save the predicted results to csv file
-
-        Parameters
-        ----------
-        X : The features data, nd.ndarray
-        y_true : The ground truth data
-        save_path : saved path (relative path, consider from current executed script path)
-        filename : name of the file, needs to have ".csv" extension
-        """
-        Path(save_path).mkdir(parents=True, exist_ok=True)
-        y_pred = self.predict(X)
-        data = {"y_true": np.squeeze(np.asarray(y_true)), "y_pred": np.squeeze(np.asarray(y_pred))}
-        pd.DataFrame(data).to_csv(f"{save_path}/{filename}", index=False)
+    save_performance_metrics = Persistence.save_evaluation_metrics
 
     def save_model(self, save_path="history", filename="network.pkl"):
-        """
-        Save network to pickle file
-
-        Parameters
-        ----------
-        save_path : saved path (relative path, consider from current executed script path)
-        filename : name of the file, needs to have ".pkl" extension
-        """
-        Path(save_path).mkdir(parents=True, exist_ok=True)
-        if filename[-4:] != ".pkl":
-            filename += ".pkl"
-        pickle.dump(self, open(f"{save_path}/{filename}", 'wb'))
+        super().save_model(save_path, filename)
 
     @staticmethod
     def load_model(load_path="history", filename="network.pkl"):
-        if filename[-4:] != ".pkl":
-            filename += ".pkl"
-        return pickle.load(open(f"{load_path}/{filename}", 'rb'))
+        return Persistence.load_model(load_path, filename)
