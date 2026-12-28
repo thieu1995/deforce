@@ -21,11 +21,11 @@ The output layer also sees every one of these features.
 
 ## 📦 Installation
 
-Install the [published release](https://pypi.org/project/deforce/) with `python -m pip install deforce`.
-The examples below use **1.1.0**. To try the development version before release, run
+Install [deforce 1.1.0](https://pypi.org/project/deforce/) with `python -m pip install deforce==1.1.0`.
+For an editable checkout of the same version, run
 
 ```sh
-git clone --branch dev/1.1.0 https://github.com/thieu1995/deforce.git
+git clone --branch v1.1.0 https://github.com/thieu1995/deforce.git
 cd deforce
 python -m pip install -e ".[dev]"
 ```
@@ -57,8 +57,7 @@ model = CfnClassifier(
     seed=42,
 )
 model.fit(X_train, y_train)
-print(model.scores(X_test, y_test, ["AS", "F1S", "CEL", "AUC"]))
-print(model.classes_, model.predict_proba(X_test[:1]))
+print(model.classes_, model.predict_proba(X_train[:1]))
 ```
 
 With four input features the three hidden layers read 4, 36 and 52 features.
@@ -69,8 +68,8 @@ probabilities in `classes_` order.
 
 ## 🔎 Tune depth and width
 
-Run this block after the imports and split above. For an unbiased comparison, reserve the
-test set until you have selected the final model.
+Continue with the split above. Select a model by cross-validation on the training data,
+then use the test set once to estimate how well the selected model generalizes.
 
 ```python
 from mealpy import SequenceVar, StringVar

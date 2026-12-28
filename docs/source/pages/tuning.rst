@@ -38,8 +38,15 @@ Seeds and workers
 Set ``seed`` to an integer from 0 through 4294967295. The same seed controls
 MEALPY, the default splits and final refit. Each fold gets its own derived
 seed, reused across candidates. Inspect ``cv_splits_`` and ``fold_seeds_``
-to reproduce a validation run. Specify a separate random state for any
-stochastic preprocessing or custom splitter and for the initial test split.
+to reproduce a validation run. Seed the initial test split separately.
+
+The tuner copies custom splitters before use. A randomized splitter with
+``random_state=None`` inherits the search seed unless shuffling is disabled.
+Cloned scikit-learn transformers with unset ``random_state`` parameters inherit
+the current model's seed, including inside pipelines. Explicit random states
+are preserved. Seed any randomness outside these interfaces separately.
+Custom splitters must yield disjoint, nonempty training and validation sets
+using zero-based indices or boolean masks of the full sample length.
 
 The PyTorch estimators use a fit-local CPU generator for initialization,
 shuffling and randomized ReLU. The NumPy backend uses its mean slope.

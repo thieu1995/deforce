@@ -6,5 +6,6 @@ authors:
     orcid: "https://orcid.org/0000-0001-9994-8747"
 title: "deforce: Derivative-Free Algorithms for Optimizing Cascade Forward Neural Networks"
 version: "1.1.0"
+date-released: 2026-12-28
 doi: 10.5281/zenodo.10935437
 url: "https://github.com/thieu1995/deforce"

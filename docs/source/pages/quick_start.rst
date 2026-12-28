@@ -2,12 +2,12 @@ Installation and training
 =========================
 
 Install the `published package <https://pypi.org/project/deforce/>`_ with
-``python -m pip install deforce``. To run these examples before the 1.1.0 release,
-use a checkout of the development branch.
+``python -m pip install deforce==1.1.0``. To work on the source and run the
+examples, install an editable checkout of the same version.
 
 .. code-block:: sh
 
-   git clone --branch dev/1.1.0 https://github.com/thieu1995/deforce.git
+   git clone --branch v1.1.0 https://github.com/thieu1995/deforce.git
    cd deforce
    python -m pip install -e ".[dev]"
 

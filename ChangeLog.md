@@ -1,6 +1,13 @@
 # Change log
 
-## 1.1.0 · Unreleased
+## 🚀 1.1.0 · 2026-12-28
+
+Build a deep cascade with `hidden_size=(32, 16, 8)`, choose an activation per layer
+and tune the architecture on repeatable validation folds. The PyTorch estimators
+now train without skorch.
+
+**Upgrading from 1.0.0?** Check the regression output and scoring defaults below
+before comparing results with an earlier run.
 
 ### 🧠 Networks and training
 
@@ -20,15 +27,24 @@
   weights to multi-output regression. Evaluate candidate weights without mutating a shared network.
 - Stabilize sigmoid, softplus, softmin, ELU variants and Mish for large inputs. Correct
   hard shrinkage and make NumPy randomized ReLU deterministic during evaluation.
+  Align GELU, SELU, hard sigmoid and the initial PReLU slope across backends.
+- Preserve the model's training dtype when the host changes PyTorch's default dtype.
+  A failed classifier refit can no longer pair old weights with a new label mapping.
 
 ### 🎯 Reproducibility and model selection
 
 - Recreate the PyTorch generator on each fit. Initialization, randomized ReLU and
   minibatch shuffling consume the estimator's stream. Integer seed zero is valid.
+  Repeated LBFGS closure calls use the same randomized slopes within each step.
 - Reuse the same shuffled CV splits for all candidates. Classification uses stratification
   and regression uses K-fold. Custom splitters support grouped or ordered samples.
 - Derive distinct seeds for folds and create a fresh estimator for every candidate and fold.
   Clone and fit the feature transformer on training rows inside each fold.
+- Seed unset random states on copied splitters and cloned transformers, including
+  nested pipeline steps. Preserve explicit seeds and isolate in-place transformations
+  from the caller's data.
+- Validate boolean fold masks, index ranges, class coverage and group separation.
+  Reject negative indices that could silently select a validation row for training.
 - Accept explicit `validation_data` in place of cross-validation. Refit on the given
   training pair only. Keep the final test set outside the search.
 - Expose `model_params` for fixed training options, `cv_splits_`, `fold_seeds_`,
@@ -53,7 +69,7 @@
   validate scaler parameter lengths and preserve input shapes for single samples.
   `Data.split_train_test(inplace=False)` now leaves stored splits unchanged.
 
-### 🔧 Migration from 1.0.0
+### 👩‍💻 Migration from 1.0.0
 
 - Requires Python 3.8+, MEALPY 3.1.0+, PerMetrics 2.2.0+, NumPy 1.24.4+ and SciPy 1.10.1+.
   PyTorch 2.0+ and scikit-learn 1.2+ remain required.
@@ -80,6 +96,8 @@
   architecture examples and migration guidance. Replace outdated installation commands.
 - Add regression tests for seed isolation, sequential and parallel searches, split integrity,
   class probabilities, scaling, serialization, sklearn cloning and matching network outputs.
+  Check all direct paths in a three-hidden-layer cascade against an independent calculation,
+  including the PyTorch input gradient.
 
 ## 1.0.0
 
