@@ -1,0 +1,71 @@
+import numpy as np
+import pytest
+import torch
+from sklearn.base import clone, is_regressor
+from sklearn.preprocessing import StandardScaler
+
+from deforce import CfnRegressor
+
+
+def test_regression_reproducibility(tmp_path):
+    X = np.random.default_rng(42).normal(size=(40, 3))
+    y = 2 * X[:, :2] + 1
+    model = CfnRegressor(
+        hidden_size=[6, 4],
+        act1_name=["rrelu", "prelu"],
+        max_epochs=15,
+        batch_size=10,
+        optimizer="Adam",
+        optimizer_paras={"lr": 0.03},
+        transformer=StandardScaler(),
+        seed=0,
+    )
+    assert is_regressor(clone(model))
+    state = torch.random.get_rng_state()
+    model.fit(X, y)
+    pred, history = model.predict(X), model.loss_train
+    assert torch.equal(state, torch.random.get_rng_state())
+    assert pred.shape == y.shape
+    assert model.score(X, y) > 0.8
+    assert history[-1] < history[0]
+    np.testing.assert_allclose(model.score(X, y, "MSE"), np.mean((y - pred) ** 2, axis=0))
+    model.fit(X, y)
+    np.testing.assert_array_equal(model.predict(X), pred)
+    np.testing.assert_array_equal(history, model.loss_train)
+    assert not np.array_equal(clone(model).set_params(seed=1).fit(X, y).predict(X), pred)
+    model.save_model(tmp_path)
+    np.testing.assert_array_equal(model.load_model(tmp_path).predict(X), pred)
+    model.save_y_predicted(X, y, tmp_path)
+    assert (tmp_path / "y_predicted.csv").read_text().startswith("y_true_0,y_true_1,y_pred_0,y_pred_1")
+
+
+def test_shallow_lbfgs():
+    X = np.linspace(0, 1, 15)[:, None]
+    model = CfnRegressor(
+        hidden_size=3,
+        act2_name="sigmoid",
+        optimizer="LBFGS",
+        seed=1,
+        optimizer_paras={"max_iter": 3},
+        max_epochs=2,
+        batch_size=-1,
+    ).fit(X, X.ravel())
+    assert model.predict(X).shape == X.shape
+    assert len(model.loss_train) == 2
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"hidden_size": []},
+        {"hidden_size": [1, -2]},
+        {"act1_name": ["tanh", "relu"]},
+        {"act1_name": "unknown"},
+        {"batch_size": 0},
+        {"seed": -2},
+        {"max_epochs": 1.5},
+    ],
+)
+def test_bad_parameters(kwargs):
+    with pytest.raises(ValueError):
+        CfnRegressor(**kwargs).fit([[1], [2]], [1, 2])

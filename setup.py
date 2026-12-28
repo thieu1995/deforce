@@ -77,7 +77,7 @@ setup(
     ],
     install_requires=["numpy>=1.24.4", "scipy>=1.10.1", "scikit-learn>=1.2.0",
                       "pandas>=1.3.5", "mealpy>=3.1.0", "permetrics>=2.2.0",
-                      "torch>=2.0.0", "skorch>=0.13.0"],
+                      "torch>=2.0.0"],
     extras_require={
         "dev": ["pytest>=7.0", "pytest-cov>=5", "ruff>=0.9"],
     },
