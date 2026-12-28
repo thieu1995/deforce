@@ -1,42 +1,81 @@
-deforce.model package
-=====================
+Models
+======
 
-deforce.model.base\_cfn\_numpy module
--------------------------------------
+PyTorch training
+----------------
 
-.. automodule:: deforce.model.base_cfn_numpy
-   :members:
+.. autoclass:: deforce.CfnRegressor
+
+   .. automethod:: fit
+
+   .. automethod:: predict
+
+   .. automethod:: score
+
+   .. automethod:: scores
+
+   .. automethod:: evaluate
+
+   .. automethod:: save_model
+
+   .. automethod:: load_model
+
+.. autoclass:: deforce.CfnClassifier
+
+   .. automethod:: fit
+
+   .. automethod:: predict
+
+   .. automethod:: predict_proba
+
+   .. automethod:: score
+
+   .. automethod:: scores
+
+   .. automethod:: evaluate
+
+Derivative-free training
+------------------------
+
+.. autoclass:: deforce.DfoCfnRegressor
+
+   .. automethod:: fit
+
+   .. automethod:: predict
+
+   .. automethod:: score
+
+   .. automethod:: scores
+
+   .. automethod:: evaluate
+
+.. autoclass:: deforce.DfoCfnClassifier
+
+   .. automethod:: fit
+
+   .. automethod:: predict
+
+   .. automethod:: predict_proba
+
+   .. automethod:: score
+
+   .. automethod:: scores
+
+   .. automethod:: evaluate
+
+Hyperparameter search
+---------------------
+
+.. autoclass:: deforce.DfoTuneCfn
+   :members: fit, predict, predict_proba, score, scores, evaluate, save_convergence
    :undoc-members:
-   :show-inheritance:
 
-deforce.model.base\_cfn\_torch module
--------------------------------------
+Networks
+--------
 
-.. automodule:: deforce.model.base_cfn_torch
-   :members:
+.. autoclass:: deforce.model.base_cfn_numpy.CfnNumpy
+   :members: forward, get_weights, set_weights, get_weights_size, update_weights_from_solution
    :undoc-members:
-   :show-inheritance:
 
-deforce.model.dfo\_cfn module
------------------------------
-
-.. automodule:: deforce.model.dfo_cfn
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-deforce.model.dfo\_tune\_cfn module
------------------------------------
-
-.. automodule:: deforce.model.dfo_tune_cfn
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-deforce.model.gd\_cfn module
-----------------------------
-
-.. automodule:: deforce.model.gd_cfn
-   :members:
-   :undoc-members:
-   :show-inheritance:
+.. autoclass:: deforce.model.base_cfn_torch.CfnTorch
+   :members: forward

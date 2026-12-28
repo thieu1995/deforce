@@ -94,7 +94,7 @@ class CfnClassifier(BaseCfnTorch, ClassifierMixin, BaseEstimator):
         return criterion(logits, targets)
 
     def predict_proba(self, X):
-        """Return one column per class in classes_ order."""
+        """Return one column per class in ``classes_`` order."""
         logits = torch.from_numpy(self._raw_output(self._features(X)))
         if logits.shape[1] == 1:
             p = torch.sigmoid(logits).numpy()

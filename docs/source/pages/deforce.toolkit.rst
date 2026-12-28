@@ -1,42 +1,21 @@
-deforce.toolkit package
-=======================
+Data and metrics
+================
 
-deforce.toolkit.activators module
----------------------------------
-
-.. automodule:: deforce.toolkit.activators
-   :members:
+.. autoclass:: deforce.Data
+   :members: split_train_test, set_train_test, scale, encode_label
    :undoc-members:
-   :show-inheritance:
 
-deforce.toolkit.metrics module
-------------------------------
+.. autoclass:: deforce.DataTransformer
+   :members: fit, transform, inverse_transform
+   :undoc-members:
 
 .. automodule:: deforce.toolkit.metrics
    :members:
-   :undoc-members:
-   :show-inheritance:
-
-deforce.toolkit.preprocessor module
------------------------------------
 
 .. automodule:: deforce.toolkit.preprocessor
-   :members:
+   :members: LabelEncoder, TimeSeriesDifferencer, FeatureEngineering
    :undoc-members:
-   :show-inheritance:
-
-deforce.toolkit.scalers module
-------------------------------
 
 .. automodule:: deforce.toolkit.scalers
-   :members:
+   :members: BoxCoxScaler, YeoJohnsonScaler, SinhArcSinhScaler
    :undoc-members:
-   :show-inheritance:
-
-deforce.toolkit.validators module
----------------------------------
-
-.. automodule:: deforce.toolkit.validators
-   :members:
-   :undoc-members:
-   :show-inheritance:

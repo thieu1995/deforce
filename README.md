@@ -1,50 +1,134 @@
+# deforce
 
-## deforce: Derivative-Free Algorithms for Optimizing Cascade Forward Neural Networks
-
----
-
-[![GitHub release](https://img.shields.io/badge/release-1.0.0-yellow.svg)](https://github.com/thieu1995/deforce/releases)
-[![Wheel](https://img.shields.io/pypi/wheel/gensim.svg)](https://pypi.python.org/pypi/deforce) 
-[![PyPI version](https://badge.fury.io/py/deforce.svg)](https://badge.fury.io/py/deforce)
-![PyPI - Python Version](https://img.shields.io/pypi/pyversions/deforce.svg)
-![PyPI - Status](https://img.shields.io/pypi/status/deforce.svg)
-![PyPI - Downloads](https://img.shields.io/pypi/dm/deforce.svg)
-[![Downloads](https://pepy.tech/badge/deforce)](https://pepy.tech/project/deforce)
-[![Tests & Publishes to PyPI](https://github.com/thieu1995/deforce/actions/workflows/publish-package.yaml/badge.svg)](https://github.com/thieu1995/deforce/actions/workflows/publish-package.yaml)
-![GitHub Release Date](https://img.shields.io/github/release-date/thieu1995/deforce.svg)
-[![Documentation Status](https://readthedocs.org/projects/deforce/badge/?version=latest)](https://deforce.readthedocs.io/en/latest/?badge=latest)
-[![Chat](https://img.shields.io/badge/Chat-on%20Telegram-blue)](https://t.me/+fRVCJGuGJg1mNDg1)
-![GitHub contributors](https://img.shields.io/github/contributors/thieu1995/deforce.svg)
-[![GitTutorial](https://img.shields.io/badge/PR-Welcome-%23FF8300.svg?)](https://git-scm.com/book/en/v2/GitHub-Contributing-to-a-Project)
+[![PyPI](https://img.shields.io/pypi/v/deforce?logo=pypi&logoColor=white)](https://pypi.org/project/deforce/)
+[![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![CI](https://github.com/thieu1995/deforce/actions/workflows/publish-package.yaml/badge.svg)](https://github.com/thieu1995/deforce/actions/workflows/publish-package.yaml)
+[![Documentation](https://readthedocs.org/projects/deforce/badge/?version=latest)](https://deforce.readthedocs.io/en/latest/)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.10935437.svg)](https://doi.org/10.5281/zenodo.10935437)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![GPLv3](https://img.shields.io/badge/license-GPLv3-blue)](https://github.com/thieu1995/deforce/blob/main/LICENSE)
 
-`deforce` (DErivative Free Optimization foR Cascade forward nEural networks) is a Python library that implements 
-variants and the traditional version of Cascade Forward Neural Networks. These include Derivative Free-optimized CFN 
-models (such as genetic algorithm, particle swarm optimization, whale optimization algorithm, teaching learning 
-optimization, differential evolution, ...) and Gradient Descent-optimized CFN models (such as stochastic gradient 
-descent, Adam optimizer, Adelta optimizer, ...). It provides a comprehensive list of optimizers for training CFN 
-models and is also compatible with the Scikit-Learn library. With deforce, you can perform searches and 
-hyperparameter tuning for traditional CFN networks using the features provided by the Scikit-Learn library.
+Train **cascade forward neural networks** for regression and classification with PyTorch or NumPy.
+Each hidden layer receives the original input and the outputs of **all** earlier hidden layers.
+The output layer also sees every one of these features.
 
-* **Free software:** GNU General Public License (GPL) V3 license
-* **Provided estimator**: `CfnRegressor`, `CfnClassifier`, `DfoCfnRegressor`, `DfoCfnClassifier`, `DfoTuneCfn`
-* **Total DFO-based CFN models**: > 200 regressors, > 200 classifiers. 
-* **Total GD-based CFN models**: 12 regressors, 12 classifiers.
-* **Supported performance metrics**: >= 67 (47 regressions and 20 classifications)
-* **Supported objective functions**: >= 67 (47 regressions and 20 classifications)
-* **Documentation:** https://deforce.readthedocs.io
-* **Python versions:** >= 3.8.x
-* **Dependencies:** `numpy`, `scipy`, `scikit-learn`, `pandas`, `mealpy`, `permetrics`, `torch`, `skorch`
+| Goal | Estimator | Training |
+| --- | --- | --- |
+| Predict one or more continuous targets | `CfnRegressor` | PyTorch gradients |
+| Predict binary or multiclass labels | `CfnClassifier` | PyTorch gradients |
+| Optimize regression weights directly | `DfoCfnRegressor` | NumPy and MEALPY |
+| Optimize classifier weights directly | `DfoCfnClassifier` | NumPy and MEALPY |
+| Search PyTorch architectures and training parameters | `DfoTuneCfn` | MEALPY with cross-validation or a validation set |
 
+## 📦 Installation
 
-# Citation Request 
+Install the [published release](https://pypi.org/project/deforce/) with `python -m pip install deforce`.
+The examples below use **1.1.0**. To try the development version before release, run
 
-If you want to understand how to use Derivative Free-optimized Cascade Forward Neural Network, you 
-need to read the paper titled **"Optimization of neural-network model using a meta-heuristic algorithm for the estimation of dynamic Poisson’s ratio of selected rock types"**. 
-The paper can be accessed at the following [link](https://doi.org/10.1038%2Fs41598-023-38163-0)
+```sh
+git clone --branch dev/1.1.0 https://github.com/thieu1995/deforce.git
+cd deforce
+python -m pip install -e ".[dev]"
+```
 
-Please include these citations if you plan to use this library:
+Requires Python 3.8 or newer, [MEALPY](https://pypi.org/project/mealpy/) 3.1.0 or newer,
+[PerMetrics](https://pypi.org/project/permetrics/) 2.2.0 or newer, torch, NumPy, SciPy, pandas and scikit-learn.
+Use a Python version with PyTorch wheels for your platform.
+
+## 🧠 Build a deep cascade
+
+```python
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+from deforce import CfnClassifier
+
+X, y = load_iris(return_X_y=True)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, stratify=y, random_state=42
+)
+model = CfnClassifier(
+    hidden_size=(32, 16, 8),
+    act1_name=("relu", "tanh", "relu"),
+    transformer=StandardScaler(),
+    optimizer="Adam",
+    optimizer_paras={"lr": 0.01},
+    max_epochs=30,
+    seed=42,
+)
+model.fit(X_train, y_train)
+print(model.scores(X_test, y_test, ["AS", "F1S", "CEL", "AUC"]))
+print(model.classes_, model.predict_proba(X_test[:1]))
+```
+
+With four input features the three hidden layers read 4, 36 and 52 features.
+The output layer reads 60. Use `hidden_size=32` for a single hidden layer or
+`act1_name="tanh"` to share the same activation across layers. `act2_name` controls
+the output. Regression defaults to a linear output. Classifiers return normalized
+probabilities in `classes_` order.
+
+## 🔎 Tune depth and width
+
+Run this block after the imports and split above. For an unbiased comparison, reserve the
+test set until you have selected the final model.
+
+```python
+from mealpy import SequenceVar, StringVar
+from deforce import DfoTuneCfn
+
+search = DfoTuneCfn(
+    problem_type="classification",
+    bounds=[
+        SequenceVar(valid_sets=[(8,), (16, 8), (16, 8, 4)], name="hidden_size"),
+        StringVar(valid_sets=("tanh", "relu"), name="act1_name"),
+    ],
+    model_params={"transformer": StandardScaler(), "max_epochs": 10, "optimizer": "Adam"},
+    cv=3,
+    scoring="BAS",
+    optimizer="OriginalWOA",
+    optimizer_paras={"epoch": 2, "pop_size": 5},
+    verbose=False,
+    seed=42,
+)
+search.fit(X_train, y_train)
+print(search.best_params_, search.best_score_)
+print(search.scores(X_test, y_test, ["AS", "BAS", "CEL"]))
+```
+
+- **Validation** uses shuffled stratified folds for classification and shuffled K-fold for regression.
+  Use `fit(X_train, y_train, validation_data=(X_val, y_val))` for a fixed validation set.
+  The selected model is refitted on `X_train, y_train`. The test set stays outside `fit`.
+- **Reproducibility** requires fixing the split, seed, optimizer, mode and software environment.
+  Each candidate gets a fresh model and transformer per fold. `cv_splits_` and `fold_seeds_` record the choices.
+- **Parallel execution** uses `mode="thread"` or `mode="process"` with `n_workers=2`.
+  Use `if __name__ == "__main__":` in a script for process mode. Compare parallel runs
+  with `mode="swarm"`. The default `"single"` can update candidates in a different order.
+- **Scoring** defaults to R² for regression and accuracy for classification.
+  Use `model.score(X, y, method="RMSE")` for error in target units. In scikit-learn
+  searches use `scoring="neg_mean_squared_error"` to minimize MSE.
+
+## 🧪 Examples and development
+
+Explore the [standalone examples](https://github.com/thieu1995/deforce/tree/main/examples),
+[documentation](https://deforce.readthedocs.io/en/latest/), [change log](https://github.com/thieu1995/deforce/blob/main/ChangeLog.md)
+and [issue tracker](https://github.com/thieu1995/deforce/issues).
+From an editable checkout, run
+
+```sh
+python examples/exam_dfo_cfn_regression.py
+python examples/tuner/exam_dfo_tune_cfn_multi_class_classification.py
+python -m pytest
+ruff check deforce tests examples
+ruff format --check deforce tests examples
+python -m pip install -r docs/requirements.txt
+sphinx-build -W -b html docs/source docs/build/html
+```
+
+## 📚 Citation
+
+Please cite the [deforce paper](https://doi.org/10.1016/j.simpa.2024.100675)
+and the [software archive](https://doi.org/10.5281/zenodo.10935437).
+For an applied example, see the [study of dynamic Poisson’s ratio](https://pubmed.ncbi.nlm.nih.gov/37422566/).
 
 ```bibtex
 @article{van2024deforce,
@@ -76,103 +160,3 @@ Please include these citations if you plan to use this library:
   doi={10.1016/j.sysarc.2023.102871}
 }
 ```
-
-# Installation
-
-* Install the [current PyPI release](https://pypi.python.org/pypi/deforce):
-```sh 
-$ pip install deforce
-```
-
-After installation, check the installed version by:
-
-```sh
-$ python
->>> import deforce
->>> deforce.__version__
-```
-
-### Examples
-
-Please check [documentation website](https://deforce.readthedocs.io/) and [examples folder](examples).
-
-1) `deforce` provides this useful classes
-
-```python
-from deforce import DataTransformer, Data
-from deforce import CfnRegressor, CfnClassifier
-from deforce import DfoCfnRegressor, DfoCfnClassifier
-```
-
-2) What can you do with all `model` classes
-
-```python
-from deforce import CfnRegressor, CfnClassifier, DfoCfnRegressor, DfoCfnClassifier
-
-## Use standard CFN model for regression problem
-regressor = CfnRegressor(hidden_size=50, act1_name="tanh", act2_name="sigmoid", obj_name="MSE",
-                         max_epochs=1000, batch_size=32, optimizer="SGD", optimizer_paras=None, verbose=False, seed=42)
-
-## Use standard CFN model for classification problem 
-classifier = CfnClassifier(hidden_size=50, act1_name="tanh", act2_name="sigmoid", obj_name="NLLL",
-                           max_epochs=1000, batch_size=32, optimizer="SGD", optimizer_paras=None, verbose=False, seed=42)
-
-## Use Metaheuristic-optimized CFN model for regression problem
-print(DfoCfnClassifier.SUPPORTED_OPTIMIZERS)
-print(DfoCfnClassifier.SUPPORTED_REG_OBJECTIVES)
-
-opt_paras = {"name": "WOA", "epoch": 100, "pop_size": 30}
-regressor = DfoCfnRegressor(hidden_size=50, act1_name="tanh", act2_name="sigmoid",
-                            obj_name="MSE", optimizer="OriginalWOA", optimizer_paras=opt_paras, verbose=True, seed=42)
-
-## Use Metaheuristic-optimized CFN model for classification problem
-print(DfoCfnClassifier.SUPPORTED_OPTIMIZERS)
-print(DfoCfnClassifier.SUPPORTED_CLS_OBJECTIVES)
-
-opt_paras = {"name": "WOA", "epoch": 100, "pop_size": 30}
-classifier = DfoCfnClassifier(hidden_size=50, act1_name="tanh", act2_name="softmax",
-                              obj_name="CEL", optimizer="OriginalWOA", optimizer_paras=opt_paras, verbose=True, seed=42)
-```
-
-3) After you define the `model`, do something with it
-+ Use provides functions to train, predict, and evaluate model
-
-```python
-from deforce import CfnRegressor, Data
-
-data = Data()  # Assumption that you have provide this object like above
-
-model = CfnRegressor(hidden_size=50, act1_name="tanh", act2_name="sigmoid", obj_name="MSE",
-                     max_epochs=1000, batch_size=32, optimizer="SGD", optimizer_paras=None, verbose=False)
-
-## Train the model
-model.fit(data.X_train, data.y_train)
-
-## Predicting a new result
-y_pred = model.predict(data.X_test)
-
-## Calculate metrics using score or scores functions.
-print(model.score(data.X_test, data.y_test, method="MAE"))
-print(model.scores(data.X_test, data.y_test, list_methods=["MAPE", "NNSE", "KGE", "MASE", "R2", "R", "R2S"]))
-
-## Calculate metrics using evaluate function
-print(model.evaluate(data.y_test, y_pred, list_metrics=("MSE", "RMSE", "MAPE", "NSE")))
-
-## Save performance metrics to csv file
-model.save_evaluation_metrics(data.y_test, y_pred, list_metrics=("RMSE", "MAE"), save_path="history",
-                              filename="metrics.csv")
-
-## Save training loss to csv file
-model.save_training_loss(save_path="history", filename="loss.csv")
-
-## Save predicted label
-model.save_y_predicted(X=data.X_test, y_true=data.y_test, save_path="history", filename="y_predicted.csv")
-
-## Save model
-model.save_model(save_path="history", filename="traditional_CFN.pkl")
-
-## Load model 
-trained_model = CfnRegressor.load_model(load_path="history", filename="traditional_CFN.pkl")
-```
-
-

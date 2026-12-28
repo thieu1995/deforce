@@ -16,7 +16,7 @@ def main():
         SequenceVar(valid_sets=[(8,), (16, 8), (16, 8, 4)], name="hidden_size"),
         StringVar(valid_sets=("tanh", "relu"), name="act1_name"),
     ]
-    # Each candidate fits its own scaler on the training rows of each fold.
+    # Fit the scaler only on training rows. Validation and test rows stay separate.
     fixed = {
         "transformer": StandardScaler(),
         "optimizer": "Adam",
@@ -31,7 +31,6 @@ def main():
         problem_type="classification",
         bounds=bounds,
         scoring="CEL",
-        cv=3,
         seed=42,
         verbose=False,
         model_params=fixed,

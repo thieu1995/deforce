@@ -137,7 +137,7 @@ class EstimatorMethods(Persistence):
 
     @property
     def network(self):
-        """The fitted network, also available as network_."""
+        """The fitted network, also available as ``network_``."""
         return getattr(self, "network_", None)
 
     def predict(self, X, return_prob=False):

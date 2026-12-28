@@ -50,5 +50,5 @@ class DfoCfnClassifier(BaseDfoCfn, ClassifierMixin, BaseEstimator):
         )
 
     def predict_proba(self, X):
-        """Return probabilities in classes_ order."""
+        """Return probabilities in ``classes_`` order."""
         return softmax(self._raw_output(self._features(X)))

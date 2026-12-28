@@ -1,8 +1,8 @@
-deforce package
-===============
+API reference
+=============
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
 
    deforce.model
    deforce.toolkit
